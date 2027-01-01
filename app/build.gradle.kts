@@ -9,7 +9,7 @@ android {
         applicationId = "local.gymnast"
         minSdk = 34
         targetSdk = 37
-        versionCode = 7
+        versionCode = 8
         versionName = "1.2"
     }
     buildTypes {

@@ -3,9 +3,19 @@ package local.gymnast
 import android.annotation.SuppressLint
 import android.graphics.Region
 import android.webkit.*
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
@@ -18,6 +28,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -36,14 +51,31 @@ import java.util.Locale
 import kotlin.math.floor
 
 private val PARTS = listOf("Warm-up", "Skill", "Heavy lift", "Strength", "Conditioning", "Cool-down", "Long stretch")
-@Composable private fun Col(bottom: (@Composable ColumnScope.() -> Unit)? = null, body: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxSize()) {
-    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp, 12.dp, 16.dp, 16.dp), Arrangement.spacedBy(12.dp), content = body)
-    if (bottom != null) Column(Modifier.padding(16.dp, 4.dp, 16.dp, 12.dp), content = bottom)
+/** Sideways the tabs stand beside the page, which then keeps clear of the status bar itself. */
+private val topInset @Composable get() = if (wide) 0.dp else WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
+/** Room for the floating tab bar: content passes under it, but can always be scrolled clear of it. */
+private val dockSpace @Composable get() = if (wide) 0.dp else 80.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+/** Keeps the clock readable once the page has scrolled under it. */
+@Composable private fun Shade(shown: () -> Boolean) { val c = MaterialTheme.colorScheme.background.copy(alpha = .88f); Box(Modifier.fillMaxWidth().height(topInset).drawBehind { if (shown()) drawRect(c) }) }
+
+/** A tab: [hero] reaches the edges, the rest scrolls below it, [bottom] floats above the tab bar. */
+@Composable private fun Col(bottom: (@Composable ColumnScope.() -> Unit)? = null, hero: (@Composable (Modifier) -> Unit)? = null, body: @Composable ColumnScope.() -> Unit) = Box(Modifier.fillMaxSize().ambient()) {
+    val scroll = rememberScrollState(); var tall by remember { mutableIntStateOf(0) }; var foot by remember { mutableIntStateOf(0) }
+    val top = topInset; val bar = with(LocalDensity.current) { top.roundToPx() }
+    Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
+        hero?.invoke(Modifier.onSizeChanged { tall = it.height })
+        Column(Modifier.padding(16.dp, if (hero == null) top + 16.dp else 16.dp, 16.dp, 16.dp + if (bottom == null) dockSpace else with(LocalDensity.current) { foot.toDp() }), Arrangement.spacedBy(16.dp), content = body)
+    }
+    val under by remember(hero != null) { derivedStateOf { hero != null && scroll.value < tall - bar } }
+    if (hero != null) { val white = MaterialTheme.colorScheme.onPrimary.luminance() > .5f || !LocalWallpaper.current; DisposableEffect(under, white) { heroIcons = if (under) white else null; onDispose { heroIcons = null } } }
+    Shade { if (hero == null) scroll.value > 0 else !under }
+    if (bottom != null) { val b = MaterialTheme.colorScheme.background
+        Column(Modifier.align(Alignment.BottomCenter).onSizeChanged { foot = it.height }.fillMaxWidth().background(Brush.verticalGradient(0f to b.copy(alpha = 0f), .3f to b.copy(alpha = .94f), 1f to b.copy(alpha = .94f))).padding(16.dp, 16.dp, 16.dp, dockSpace + if (wide) 16.dp else 4.dp), content = bottom) }
 }
 private fun nameOf(d: LocalDate) = d.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
 private fun goal(store: Store, i: Item): String {
     val m = store.plan.move(i.move); val st = store.state.stepOf(i, m)
-    return "${i.sets} x " + (if (i.lo == i.hi) "${i.hi}" else "${i.lo}-${i.hi}") + (if (m.secsAt(st)) " s" else "") + if (m.eachAt(st)) " each side" else ""
+    return sets(i.sets.toDouble()) + " of " + (if (i.lo == i.hi) "${i.hi}" else "${i.lo}-${i.hi}") + (if (m.secsAt(st)) " s" else "") + if (m.eachAt(st)) " each side" else ""
 }
 
 @Composable fun TodayScreen(store: Store, go: (String) -> Unit, train: () -> Unit) {
@@ -51,9 +83,10 @@ private fun goal(store: Store, i: Item): String {
     val day = s.active?.day ?: r.nextDay(s, today)
     var cardio by rememberSaveable { mutableStateOf(false) }
     val items = s.active?.items ?: r.begin(s, day).active!!.items
-    Col({ Main(if (s.active != null) "Continue workout" else "Start workout") { if (s.active == null) store.set { begin(it, day) }; train() } }) {
-        val lift = store.plan.heavy[day]
-        Hero(day, lift?.let { "Heavy: ${store.plan.move(it).title}" }, nameOf(today), lift ?: items[0].move) { go("day:$day") }
+    val lift = store.plan.heavy[day]; val closed = items.count { it.closed }
+    val facts = listOfNotNull("About ${r.minutes(items, day)} min", if (closed > 0) "$closed of ${items.size} done" else "${items.size} exercises", lift?.let { "Heavy: ${store.plan.move(it).title}" })
+    Col({ Main(if (s.active != null) "Continue workout" else "Start workout", progress = if (closed > 0) closed / items.size.toFloat() else null) { if (s.active == null) store.set { begin(it, day) }; train() } },
+        { BigHero(day, nameOf(today), facts, lift ?: items[0].move, topInset, it) { go("day:$day") } }) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
             val mon = r.monday(today)
             for (n in 0L..6L) { val d = mon.plusDays(n); val done = s.sessions.lastOrNull { it.first == d }?.second; val did = done != null; val c = MaterialTheme.colorScheme
@@ -70,7 +103,7 @@ private fun goal(store: Store, i: Item): String {
             PARTS.filter { p -> items.any { it.part == p } }.forEachIndexed { n, p ->
                 val x = items.filter { it.part == p }; val names = x.map { store.plan.move(it.move).title }.distinct()
                 Line(p, when (p) { "Warm-up" -> "${x.size} mobility drills"; "Cool-down", "Long stretch" -> "${x.size} stretches"; else -> names.joinToString(", ") },
-                    when (p) { "Warm-up" -> if (day == Plan.REST) "20 min" else "10 min"; "Cool-down" -> "5 min"; "Long stretch" -> "20 min"; "Heavy lift" -> goal(store, x[0]); else -> "${x.sumOf { it.sets }} sets" }, n == 0)
+                    "${r.minutes(p, items, day)} min", n == 0)
             }
         }
         cardioTip(day)?.let { Box20 { Sub("Cardio " + if (day == "Chest") "after, optional" else "after"); Text(it, color = soft) } }
@@ -101,7 +134,7 @@ private fun coachClip(day: String) = if (day == "Back" || day == "Biceps + abs")
     Head("Week", "Any day, in any order")
     for (day in store.plan.days + Plan.REST) Tint(day) { Box20(bright = true, onClick = { go("day:$day") }) { Row(verticalAlignment = Alignment.CenterVertically) {
         val lift = store.plan.heavy[day]
-        Clip(lift ?: "Cossack squats", Modifier.size(72.dp), tappable = false, moving = false); Spacer(Modifier.width(12.dp))
+        Clip(lift ?: "Cossack squats", Modifier.size(72.dp), tappable = false, moving = false); Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Sub(day); Text(if (lift != null) "Heavy: ${store.plan.move(lift).title}" else "20 easy minutes of mobility, optional", color = soft)
             if (day == "Biceps + abs" || day == Plan.REST) Text("Then 30 minutes of easy cardio", color = soft)
@@ -134,11 +167,11 @@ private fun coachClip(day: String) = if (day == "Back" || day == "Biceps + abs")
 }
 @Composable private fun SkillCard(name: String, m: Move, s: State, day: String?, open: () -> Unit) = Tint(day) { Box20(bright = true, onClick = open) { Row(verticalAlignment = Alignment.CenterVertically) {
     val at = s.stepOf(m); val c = MaterialTheme.colorScheme
-    Clip(s.current(m)!!.clip ?: m.name, Modifier.size(88.dp), tappable = false, moving = false); Spacer(Modifier.width(12.dp))
+    Clip(s.current(m)!!.clip ?: m.name, Modifier.size(88.dp), tappable = false, moving = false); Spacer(Modifier.width(16.dp))
     Column(Modifier.weight(1f)) {
         Sub(name); Text("Step ${at + 1} of ${m.ladder.size}: ${s.current(m)!!.name}", color = soft); Spacer(Modifier.height(8.dp))
         val miss = missing
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { m.ladder.indices.forEach { Box(Modifier.weight(1f).height(6.dp).clip(CircleShape).background(if (it < at) c.primary else if (it == at) miss else c.onPrimaryContainer.copy(alpha = .2f))) } }
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { m.ladder.indices.forEach { Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(if (it < at) c.primary else if (it == at) miss else c.onPrimaryContainer.copy(alpha = .2f))) } }
     }
 } } }
 
@@ -165,28 +198,56 @@ private fun coachClip(day: String) = if (day == "Back" || day == "Biceps + abs")
     }
 }
 
-@Composable fun LibraryScreen(store: Store, go: (String) -> Unit) {
+/** Opens out of its own button into a field, and rolls back up. */
+@Composable private fun Search(open: Boolean, text: String, full: androidx.compose.ui.unit.Dp, set: (Boolean, String) -> Unit) {
+    val w by animateDpAsState(if (open) full else 48.dp, spring(.8f, 380f), label = "search"); val focus = remember { FocusRequester() }; val keys = LocalSoftwareKeyboardController.current; val s = MaterialTheme.colorScheme
+    var was by rememberSaveable { mutableStateOf(open) }
+    LaunchedEffect(open) { if (open && !was) focus.requestFocus(); was = open }
+    BackHandler(open) { set(false, "") }
+    Surface(Modifier.width(w.coerceIn(48.dp, full)).heightIn(min = 48.dp), CircleShape, if (open) s.surfaceContainerHigh else s.secondaryContainer, s.onSecondaryContainer) { Row(verticalAlignment = Alignment.CenterVertically) {
+        if (open) Box(Modifier.weight(1f).padding(start = 24.dp)) {
+            if (text.isEmpty()) Text("Move or muscle", color = soft, maxLines = 1)
+            BasicTextField(text, { set(true, it) }, Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = "Search moves" }, singleLine = true, textStyle = MaterialTheme.typography.bodyLarge.copy(color = s.onSurface), cursorBrush = SolidColor(s.primary),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { keys?.hide() }))
+        }
+        IconButton({ set(!open, "") }, Modifier.size(48.dp)) { Icon(if (open) Icons.close else Icons.search, if (open) "Close search" else "Search") }
+    } }
+}
+
+@Composable fun LibraryScreen(store: Store, go: (String) -> Unit) = Box(Modifier.fillMaxSize().ambient()) {
     var group by rememberSaveable { mutableStateOf("All") }; var area by rememberSaveable { mutableStateOf("") }
+    var open by rememberSaveable { mutableStateOf(false) }; var text by rememberSaveable { mutableStateOf("") }; val find = text.trim()
     val inGroup = store.plan.moves.values.filter { group == "All" || it.group == group }
     val areas = inGroup.flatMap { it.main }.distinct().sorted()
-    LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item(span = { GridItemSpan(maxLineSpan) }) { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Head("Library", "${inGroup.count { area.isEmpty() || area in it.main }} moves")
-            Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { listOf("All", "Strength", "Mobility", "Stretches").forEach { g -> Pick(g, group == g) { group = g; area = "" } } }
-            Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { areas.forEach { a -> Pick(cap(a), area == a) { area = if (area == a) "" else a } } }
+    val shown = if (find.isEmpty()) inGroup.filter { area.isEmpty() || area in it.main } else store.plan.moves.values.filter { it.matches(find) }
+    val grid = rememberLazyGridState()
+    LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.fillMaxSize().imePadding(), grid, PaddingValues(16.dp, topInset + 16.dp, 16.dp, dockSpace + 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item(span = { GridItemSpan(maxLineSpan) }) { Column(Modifier.padding(bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
+            BoxWithConstraints(Modifier.fillMaxWidth(), Alignment.CenterEnd) {
+                val full = maxWidth
+                if (!open) Head("Library", count(shown.size), Modifier.fillMaxWidth().padding(end = 56.dp))
+                Search(open, text, full) { o, t -> open = o; text = t }
+            }
+            if (open) Text(if (find.isEmpty()) "Type a name, like \"dip\", or a muscle, like \"abs\"." else if (shown.isEmpty()) "No move found for \"$find\". Try a shorter word or a muscle." else count(shown.size), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = soft)
+            else {
+                Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { listOf("All", "Strength", "Mobility", "Stretches").forEach { g -> Pick(g, group == g) { group = g; area = "" } } }
+                Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { areas.forEach { a -> Pick(cap(a), area == a) { area = if (area == a) "" else a } } }
+            }
         } }
-        items(inGroup.filter { area.isEmpty() || area in it.main }, key = { it.name }) { m ->
-            Tint(store.plan.dayOf(m.name)) { Surface({ go("form:${m.name}") }, shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.primaryContainer) { Column(Modifier.padding(10.dp, 6.dp, 10.dp, 10.dp)) {
-                Clip(m.name, Modifier.fillMaxWidth().height(130.dp), tappable = false); Text(m.title, minLines = 2, style = MaterialTheme.typography.titleSmall) } } }
+        items(shown, key = { it.name }) { m ->
+            Tint(store.plan.dayOf(m.name)) { Surface({ go("form:${m.name}") }, Modifier.animateItem(), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.primaryContainer) { Column(Modifier.padding(8.dp, 8.dp, 8.dp, 12.dp)) {
+                Clip(m.name, Modifier.fillMaxWidth().height(128.dp), tappable = false); Text(m.title, Modifier.padding(horizontal = 8.dp), minLines = 2, style = MaterialTheme.typography.titleSmall) } } }
         }
     }
+    Shade { grid.firstVisibleItemIndex > 0 || grid.firstVisibleItemScrollOffset > 0 }
 }
+private fun count(n: Int) = if (n == 1) "1 move" else "$n moves"
 
 @Composable fun FormScreen(store: Store, name: String, go: (String) -> Unit, back: () -> Unit) {
     val m = store.plan.move(name); val s = store.state
     Page("Form", back, bottom = { Main("Watch the video") { go("video:$name:-1") } }, left = { ClipBox(m.name, it) }) {
         Head(m.title); Text(m.why)
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { m.steps.forEachIndexed { i, t -> Row { Text("${i + 1}", Modifier.width(28.dp), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium); Text(t, style = MaterialTheme.typography.bodyLarge) } } }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { m.steps.forEachIndexed { i, t -> Row { Text("${i + 1}", Modifier.width(28.dp), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium); Text(t, style = MaterialTheme.typography.bodyLarge) } } }
         Box20 { Sub("Watch for"); m.wrong.forEach { (w, fix) -> Text("$w: $fix", Modifier.padding(top = 4.dp)) } }
         Sub("Feel it in"); Tags(m.main, m.helps)
         if (m.ladder.isNotEmpty()) Second("Steps: you are on ${s.stepOf(m) + 1} of ${m.ladder.size}") { go("path:$name") }
@@ -203,23 +264,34 @@ private fun amount(m: Move, e: Entry) = (if (e.kg > 0) kilos(e.kg) + " x " else 
     val at = m?.ladder?.getOrNull(step); val v = at?.video ?: m?.video ?: name
     Page("Video", back) {
         Head(at?.name ?: m?.title ?: "Your first pull-up")
-        val frame = Modifier.fillMaxWidth().then(if (wide) Modifier.height((LocalConfiguration.current.screenHeightDp * .6f).dp) else Modifier.aspectRatio(16f / 9)).clip(RoundedCornerShape(20.dp)).background(Color.Black)
+        val frame = Modifier.fillMaxWidth().then(if (wide) Modifier.height((LocalConfiguration.current.screenHeightDp * .6f).dp) else Modifier.aspectRatio(16f / 9)).clip(RoundedCornerShape(24.dp)).background(Color.Black)
+        var ready by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { kotlinx.coroutines.delay(15_000); ready = true } // a player that stays silent must not stay hidden
+        val id = v.substringBefore("@"); val (from, to) = v.substringAfter("@", "0-0").split("-").map { it.toInt() }
+        Box(frame) {
         if (v.startsWith("wger:")) {
             AndroidView({ ctx -> android.widget.VideoView(ctx).apply {
                 val f = java.io.File(ctx.cacheDir, v.drop(5) + ".mp4"); ctx.assets.open("wger/${f.name}").use { i -> f.outputStream().use { i.copyTo(it) } }
-                setVideoPath(f.path); setOnPreparedListener { it.isLooping = true; start() } } }, frame, onRelease = { it.stopPlayback() })
-            Text("Filmed by Goulart for wger.de, shortened in size, licence CC BY-SA 4.0. It is kept in the app and works without internet.", color = soft)
-            Second("Open wger.de") { openLink(c, "https://wger.de/en/exercise/${v.drop(5)}/view/") }
+                setVideoPath(f.path); setOnPreparedListener { it.isLooping = true; start(); ready = true } } }, Modifier.fillMaxSize(), onRelease = { it.stopPlayback() })
         } else {
-            val id = v.substringBefore("@"); val (from, to) = v.substringAfter("@", "0-0").split("-").map { it.toInt() }
             AndroidView({ ctx -> WebView(ctx).apply {
                 layoutParams = android.view.ViewGroup.LayoutParams(-1, -1) // without this the page thinks it is 0 high
                 setBackgroundColor(android.graphics.Color.BLACK)
                 settings.javaScriptEnabled = true; settings.domStorageEnabled = true; settings.mediaPlaybackRequiresUserGesture = false; settings.allowFileAccess = false; settings.allowContentAccess = false
-                webChromeClient = WebChromeClient()
+                webChromeClient = object : WebChromeClient() { override fun onReceivedTitle(w: WebView, title: String?) { if (title == "on") ready = true } }
                 webViewClient = object : WebViewClient() { override fun shouldOverrideUrlLoading(w: WebView, r: WebResourceRequest): Boolean { if (r.isForMainFrame && r.url.scheme == "https") openLink(ctx, r.url.toString()); return r.isForMainFrame } }
                 loadDataWithBaseURL("https://${ctx.packageName}/", player(id, from, to), "text/html", "utf-8", null)
-            } }, frame, onRelease = { it.destroy() })
+            } }, Modifier.fillMaxSize(), onRelease = { it.destroy() })
+        }
+            androidx.compose.animation.AnimatedVisibility(!ready, exit = fadeOut(tween(400))) { Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primaryContainer)) {
+                if (m != null) Clip(at?.clip ?: m.name, Modifier.fillMaxSize().padding(8.dp), tappable = false); Skeleton(Modifier.fillMaxSize())
+                Text("Loading the video", Modifier.align(Alignment.BottomStart).padding(16.dp), MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.labelLarge)
+            } }
+        }
+        if (v.startsWith("wger:")) {
+            Text("Filmed by Goulart for wger.de, shortened in size, licence CC BY-SA 4.0. It is kept in the app and works without internet.", color = soft)
+            Second("Open wger.de") { openLink(c, "https://wger.de/en/exercise/${v.drop(5)}/view/") }
+        } else {
             Text("By ${at?.by ?: m?.by ?: "Get Gymnast Fit"}, on YouTube. " + (if (to > 0) "It repeats the part for this move. " else "") + "Videos need internet; everything else works without it.", color = soft)
             Second("Open in YouTube") { openLink(c, "https://www.youtube.com/watch?v=$id" + if (from > 0) "&t=${from}s" else "") }
         }
@@ -229,9 +301,9 @@ private fun amount(m: Move, e: Entry) = (if (e.kg > 0) kilos(e.kg) + " x " else 
 private fun player(id: String, from: Int, to: Int) = """<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><meta name=referrer content="strict-origin-when-cross-origin">
 <style>html,body{margin:0;height:100%;background:#000;color:#ddd;font:16px sans-serif}#p{width:100%;height:100%;border:0}#e{position:absolute;inset:0;display:none;place-content:center;text-align:center;padding:16px;background:#000}</style>
 <div id=p></div><div id=e></div><script>
-var y;function say(t){e.textContent=t;e.style.display='grid'}
+var y;function say(t){e.textContent=t;e.style.display='grid';document.title='on'}
 function onYouTubeIframeAPIReady(){y=new YT.Player('p',{videoId:'$id',playerVars:{start:$from,autoplay:1,playsinline:1,rel:0,fs:0,origin:location.origin},events:{
-onReady:function(){y.mute();y.playVideo();if($to>0)setInterval(function(){var t=y.getCurrentTime();if(t>=$to||t<$from-2)y.seekTo($from,true)},500)},
+onReady:function(){document.title='on';y.mute();y.playVideo();if($to>0)setInterval(function(){var t=y.getCurrentTime();if(t>=$to||t<$from-2)y.seekTo($from,true)},500)},
 onStateChange:function(s){if(s.data===0){y.seekTo($from,true);y.playVideo()}},onError:function(){say('This video cannot play here. Use the button below to open it in YouTube.')}}})}
 </script><script src="https://www.youtube.com/iframe_api" onerror="say('No internet. The steps below still work.')"></script>"""
 
@@ -287,11 +359,11 @@ fun sets(n: Double?) = (n ?: 0.0).let { (if (it % 1 == 0.0) "${it.toInt()}" else
             Sub("12 weeks"); Spacer(Modifier.height(8.dp))
             val first = store.rules.monday(today).minusWeeks(11); val per = s.sets.groupingBy { it.day }.eachCount(); val cardio = s.cardio.map { it.day }.toSet(); val trained = s.sessions.toMap()
             val days = (0L..83L).count { first.plusDays(it).let { d -> d in per || d in cardio } }
-            Row(Modifier.widthIn(max = 420.dp).fillMaxWidth().semantics(true) { contentDescription = "$days active days in 12 weeks" }, Arrangement.spacedBy(5.dp)) { for (w in 0L..11L) Column(Modifier.weight(1f), Arrangement.spacedBy(5.dp)) { for (d in 0L..6L) {
+            Row(Modifier.widthIn(max = 420.dp).fillMaxWidth().semantics(true) { contentDescription = "$days active ${if (days == 1) "day" else "days"} in 12 weeks" }, Arrangement.spacedBy(5.dp)) { for (w in 0L..11L) Column(Modifier.weight(1f), Arrangement.spacedBy(5.dp)) { for (d in 0L..6L) {
                 val x = first.plusDays(w * 7 + d); val k = per[x] ?: 0; val hue = dayColour(trained[x])
                 Box(Modifier.fillMaxWidth().aspectRatio(1f).background(if (k >= 15) hue else if (k > 0 || x in cardio) lerp(p.surfaceContainerHighest, hue, .5f) else if (x > today) p.surfaceContainer else p.surfaceContainerHighest, RoundedCornerShape(5.dp)))
             } } }
-            Text("$days active days. Each column is a week, Monday at the top.", Modifier.padding(top = 8.dp), color = soft)
+            Text("$days active ${if (days == 1) "day" else "days"}. Each column is a week, Monday at the top.", Modifier.padding(top = 8.dp), color = soft)
             FlowRow(Modifier.padding(top = 8.dp), Arrangement.spacedBy(12.dp), Arrangement.spacedBy(4.dp)) { for (day in store.plan.days) Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(12.dp).background(dayColour(day), CircleShape)); Text(day.substringBefore(" +"), Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelMedium, color = soft) } }
         }
         val n = store.rules.muscleSets(s.sets, today.minusDays(6)); val left = store.plan.muscles.count { it !in n }
@@ -316,25 +388,48 @@ fun sets(n: Double?) = (n ?: 0.0).let { (if (it % 1 == 0.0) "${it.toInt()}" else
         }
     }
 }
-@Composable private fun Check(t: String, on: Boolean, set: (Boolean) -> Unit) = Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(on, role = Role.Switch, onValueChange = set), verticalAlignment = Alignment.CenterVertically) { Text(t, Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyLarge); Switch(on, null) }
+@Composable private fun Check(t: String, on: Boolean, set: (Boolean) -> Unit) { val touch = remember { MutableInteractionSource() }; val held by touch.collectIsPressedAsState()
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(on, touch, LocalIndication.current, role = Role.Switch, onValueChange = set), verticalAlignment = Alignment.CenterVertically) { Text(t, Modifier.weight(1f).padding(end = 16.dp), style = MaterialTheme.typography.bodyLarge); Thumb(on, held) }
+}
 
 @Composable fun Setup(store: Store) {
     var hang by rememberSaveable { mutableIntStateOf(10) }; var pull by rememberSaveable { mutableIntStateOf(0) }; var dip by rememberSaveable { mutableIntStateOf(0) }; var push by rememberSaveable { mutableIntStateOf(0) }
     var squat by rememberSaveable { mutableStateOf(false) }; var toes by rememberSaveable { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) { Col({ Main("Set my starting steps") { store.set { start(it, hang, pull, dip, push, squat, toes) } } }) {
-        Head("Where do you start?", "Warm up, then enter what you can do with clean form. Zero is fine.")
-        Box20 {
-            Stepper("Hang from the bar, seconds", "$hang", { hang = (hang - 5).coerceAtLeast(0) }, { hang = (hang + 5).coerceAtMost(180) })
-            Spacer(Modifier.height(8.dp)); Stepper("Pull-ups", "$pull", { pull = (pull - 1).coerceAtLeast(0) }, { pull = (pull + 1).coerceAtMost(50) })
-            Spacer(Modifier.height(8.dp)); Stepper("Dips", "$dip", { dip = (dip - 1).coerceAtLeast(0) }, { dip = (dip + 1).coerceAtMost(60) })
-            Spacer(Modifier.height(8.dp)); Stepper("Push-ups", "$push", { push = (push - 1).coerceAtLeast(0) }, { push = (push + 1).coerceAtMost(100) })
-            Check("I can sit in a deep squat with my heels down", squat) { squat = it }
-            Check("I can touch my toes with straight legs", toes) { toes = it }
+    val again = store.state.step.isNotEmpty() || store.state.sets.isNotEmpty() // the tests from Settings: no welcome, and a way back
+    var at by rememberSaveable { mutableIntStateOf(if (again) 1 else 0) }
+    val leave = { store.set { it.copy(ready = true) } }; val back: () -> Unit = { if (at == 1 && again) leave() else at -= 1 }
+    BackHandler(at > 0) { back() }
+    val scroll = remember(at) { ScrollState(0) }
+    Column(Modifier.fillMaxSize().ambient().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        if (at > 0) Row(Modifier.padding(8.dp, 8.dp, 24.dp, 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { IconButton(back, Modifier.size(48.dp)) { Icon(Icons.back, "Back") }; Fill(at / 2f, Modifier.weight(1f).semantics { contentDescription = "Page $at of 2" }) }
+        Column(Modifier.weight(1f).verticalScroll(scroll).padding(16.dp), Arrangement.spacedBy(16.dp)) { when (at) {
+            0 -> {
+                ClipBox("Handstand ladder", Modifier.fillMaxWidth().height((LocalConfiguration.current.screenHeightDp * .38f).dp))
+                Text("Train like a gymnast", Modifier.semantics { heading() }, style = MaterialTheme.typography.displaySmall)
+                Text("One clear workout a day, in a normal gym. Each move shows you how, and gets harder only when you are ready.")
+                Text("Two short questions first. They take a minute, and everything stays on this phone.", color = soft)
+            }
+            1 -> {
+                Head("What can you do today?", "With clean form, in one go. Zero is a fine start.")
+                Box20 { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Stepper("Hang from the bar, seconds", "$hang", { hang = (hang - 5).coerceAtLeast(0) }, { hang = (hang + 5).coerceAtMost(180) })
+                    Stepper("Pull-ups", "$pull", { pull = (pull - 1).coerceAtLeast(0) }, { pull = (pull + 1).coerceAtMost(50) })
+                    Stepper("Dips", "$dip", { dip = (dip - 1).coerceAtLeast(0) }, { dip = (dip + 1).coerceAtMost(60) })
+                    Stepper("Push-ups", "$push", { push = (push - 1).coerceAtLeast(0) }, { push = (push + 1).coerceAtMost(100) })
+                } }
+                Box20 { Check("I can sit in a deep squat with my heels down", squat) { squat = it }; Check("I can touch my toes with straight legs", toes) { toes = it } }
+            }
+            else -> {
+                Head("What does your gym have?", "So the app can tell you which plates to put on. You can change this later in Settings.")
+                Gym(store)
+                Text("Train without pain. If you have an injury or a health problem, ask a doctor before you start.", color = soft)
+            }
+        } }
+        Column(Modifier.padding(16.dp, 8.dp, 16.dp, 16.dp), Arrangement.spacedBy(8.dp)) {
+            if (at == 1) Second("Not sure? Start with the easiest steps", Modifier.fillMaxWidth()) { hang = 0; pull = 0; dip = 0; push = 0; squat = false; toes = false; at = 2 }
+            Main(if (at == 0) "Get started" else if (at == 1) "Next" else "Done") { if (at < 2) at++ else store.set { start(it, hang, pull, dip, push, squat, toes) } }
         }
-        Text("Handstand, bridge, Nordic curl and neck work start at the easiest step for everyone.", color = soft)
-        Sub("Your gym"); Gym(store)
-        Text("Train without pain. If you have an injury or a health problem, ask a doctor before you start.", color = soft)
-    } }
+    }
 }
 
 @Composable fun SettingsScreen(store: Store, back: () -> Unit) {
@@ -360,5 +455,5 @@ Skill steps: Get Gymnast Fit and the r/bodyweightfitness wiki.""") }
     found?.let { f -> AlertDialog({ found = null }, title = { Text("Replace what is on this phone?") }, text = { Text("The file has ${f.sessions.size} workouts and ${f.sets.size} sets. This phone has ${s.sessions.size} workouts and ${s.sets.size} sets, which will be replaced.") },
         confirmButton = { TextButton({ store.set { f }; found = null }) { Text("Replace") } }, dismissButton = { TextButton({ found = null }) { Text("Cancel") } }) }
     if (again) AlertDialog({ again = false }, title = { Text("Start the tests again?") }, text = { Text("This sets your steps anew. Your training history stays.") },
-        confirmButton = { TextButton({ store.set { it.copy(ready = false) } }) { Text("Start") } }, dismissButton = { TextButton({ again = false }) { Text("Cancel") } })
+        confirmButton = { TextButton({ again = false; store.set { it.copy(ready = false) } }) { Text("Start") } }, dismissButton = { TextButton({ again = false }) { Text("Cancel") } })
 }

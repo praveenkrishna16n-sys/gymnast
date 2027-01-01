@@ -112,6 +112,8 @@ data class Active(val day: String, val items: List<Item>, val at: Int) {
     val item get() = items[at]
     val finished get() = items.all { it.closed }
 }
+/** Search: every word must be in the name or be a muscle the move trains. */
+fun Move.matches(find: String) = find.lowercase().split(" ", "-").filter { it.isNotEmpty() }.all { w -> w in title.lowercase() || w in name.lowercase() || main.any { w in it } }
 enum class Advice { UP, STAY, DOWN }
 
 data class State(
@@ -250,6 +252,15 @@ class Rules(val plan: Plan) {
         // stretches are not asked about effort, so the clock decides if the target was reached
         return if (i.flexible && done.done.size >= i.sets) close(next, reached = m.ladder.isNotEmpty() && done.done.all { it >= i.hi }) else next
     }
+    /** Minutes one part takes: 40 seconds of work a set plus its rest. */
+    fun minutes(part: String, items: List<Item>, day: String): Int = when (part) {
+        "Warm-up" -> if (day == Plan.REST) 20 else 10
+        "Cool-down" -> 5
+        "Long stretch" -> 20
+        else -> (items.filter { it.part == part }.sumOf { it.sets * (40 + it.rest) } + 59) / 60
+    }
+    /** The whole workout, in fives. */
+    fun minutes(items: List<Item>, day: String) = items.map { it.part }.distinct().sumOf { minutes(it, items, day) }.let { (it + 2) / 5 * 5 }
     /** Takes back the last set of the exercise you are on. */
     fun undo(s: State): State {
         val a = s.active ?: return s

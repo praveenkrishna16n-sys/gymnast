@@ -1,13 +1,11 @@
 package local.gymnast
 
-import android.Manifest
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.*
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -16,7 +14,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.core.view.WindowCompat
@@ -27,8 +27,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         window.isNavigationBarContrastEnforced = false
-        setContent { val store = app.store; val dark = isSystemInDarkTheme()
-            SideEffect { WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightNavigationBars = !dark; isAppearanceLightStatusBars = !dark } }
+        setContent { val store = app.store; val dark = isSystemInDarkTheme(); val whiteIcons = heroIcons ?: dark
+            SideEffect { WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightNavigationBars = !dark; isAppearanceLightStatusBars = !whiteIcons } }
             Theme(store.state.wallpaper) { Surface(Modifier.fillMaxSize()) { Root(store) } } }
     }
     override fun onResume() { super.onResume(); visible = true; today = LocalDate.now() }
@@ -36,23 +36,27 @@ class MainActivity : ComponentActivity() {
     companion object { @Volatile var visible = false }
 }
 
+/** Set while a hero lies under the status bar: true asks for white icons there. */
+var heroIcons by mutableStateOf<Boolean?>(null)
+
 private val TABS = listOf("today" to "Today", "week" to "Week", "skills" to "Skills", "library" to "Library", "progress" to "Progress")
 private fun tabIcon(k: String) = when (k) { "today" -> Icons.today; "week" -> Icons.week; "skills" -> Icons.skills; "library" -> Icons.library; else -> Icons.progress }
 
 @Composable private fun Root(store: Store) {
     var stack by rememberSaveable { mutableStateOf(arrayListOf("today")) }
     val keep = rememberSaveableStateHolder()
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     val go = { to: String -> if (stack.last() != to) stack = ArrayList(stack + to) }
     val back = { if (stack.size > 1) { keep.removeState(stack.last()); stack = ArrayList(stack.dropLast(1)) } }
-    val train = { ask.launch(Manifest.permission.POST_NOTIFICATIONS); stack = ArrayList(stack.filter { it != "workout" } + "workout") }
+    val train = { stack = ArrayList(stack.filter { it != "workout" } + "workout") }
     // The workout can end while its screen is open somewhere below
     LaunchedEffect(store.state.active == null) { if (store.state.active == null) stack = ArrayList(stack.filter { it != "workout" && it != "day:${Rules.PRACTICE}" }) }
     BackHandler(stack.size > 1 || stack.last() != "today") { if (stack.size > 1) back() else stack = arrayListOf("today") }
 
     store.problem?.let { p -> AlertDialog({ store.problem = null }, { TextButton({ store.problem = null }) { Text("OK") } }, title = { Text("Your data") }, text = { Text(p) }) }
     if (!store.state.ready) { Setup(store); return }
-    AnimatedContent(stack.toList(), contentKey = { it.last() }, transitionSpec = {
+    val under = rememberGraphicsLayer(); val tab = TABS.indexOfFirst { it.first == stack.last() }; val floating = !wide
+    Box(Modifier.fillMaxSize()) {
+    AnimatedContent(stack.toList(), Modifier.underGlass(under) { floating && tab >= 0 }, contentKey = { it.last() }, transitionSpec = {
         val dir = if (targetState.size > initialState.size) 1 else if (targetState.size < initialState.size) -1 else 0
         (fadeIn(tween(200)) + slideInHorizontally(tween(200)) { it / 12 * dir }) togetherWith fadeOut(tween(100))
     }, label = "screen") { now ->
@@ -80,13 +84,21 @@ private fun tabIcon(k: String) = when (k) { "today" -> Icons.today; "week" -> Ic
             } }
         }
     }
+    var last by remember { mutableIntStateOf(0) }; if (tab >= 0) last = tab
+    if (floating) AnimatedVisibility(tab >= 0, Modifier.align(Alignment.BottomCenter), slideInVertically { it } + fadeIn(), slideOutVertically { it } + fadeOut(tween(100))) {
+        val s = store.state
+        Tint(if (last == 0) s.active?.let { a -> a.day.takeIf { it != Rules.PRACTICE } ?: store.plan.dayOf(a.item.move) } ?: store.rules.nextDay(s, today) else null) {
+            Dock(TABS.map { (k, n) -> Triple(k, n, tabIcon(k)) }, last, under, Modifier) { stack = arrayListOf(it) }
+        }
+    }
+    }
 }
 
 @Composable private fun Tabs(at: String, to: (String) -> Unit, content: @Composable () -> Unit) {
-    if (wide) Row {
-        NavigationRail { Spacer(Modifier.weight(1f)); TABS.forEach { (k, n) -> NavigationRailItem(at == k, { to(k) }, { Icon(tabIcon(k), null) }, label = { TabName(n) }) }; Spacer(Modifier.weight(1f)) }
+    if (wide) Row(Modifier.ambient()) {
+        NavigationRail(containerColor = androidx.compose.ui.graphics.Color.Transparent) { Spacer(Modifier.weight(1f)); TABS.forEach { (k, n) -> NavigationRailItem(at == k, { to(k) }, { Icon(tabIcon(k), null) }, label = { TabName(n) }) }; Spacer(Modifier.weight(1f)) }
         Box(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End))) { content() }
-    } else Scaffold(bottomBar = { NavigationBar { TABS.forEach { (k, n) -> NavigationBarItem(at == k, { to(k) }, { Icon(tabIcon(k), null) }, label = { TabName(n) }) } } }) { p -> Box(Modifier.padding(p)) { content() } }
+    } else content()
 }
 
 /** Five names side by side fit up to 1.2 times the normal text size. */

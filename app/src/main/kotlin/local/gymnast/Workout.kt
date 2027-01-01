@@ -45,7 +45,6 @@ private fun clock(s: Int) = "%d:%02d".format(s / 60, s % 60)
     var started by rememberSaveable { mutableLongStateOf(0L) }
     var timed by rememberSaveable { mutableStateOf(false) }
     var hurt by rememberSaveable { mutableStateOf(false) }
-    var menu by remember { mutableStateOf(false) }
     val c = LocalContext.current; val view = LocalView.current
     LaunchedEffect(started) {
         if (started == 0L) return@LaunchedEffect
@@ -58,21 +57,19 @@ private fun clock(s: Int) = "%d:%02d".format(s / 60, s % 60)
     }
     DisposableEffect(started) { view.keepScreenOn = started != 0L; onDispose { view.keepScreenOn = false } }
     val big = LocalDensity.current.fontScale > 1.3f
-    val save = { store.set { logSet(it, n, LocalDate.now(), System.currentTimeMillis()) } }
+    val touch = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val save = { touch.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm); store.set { logSet(it, n, LocalDate.now(), System.currentTimeMillis()) } }
     Page(
         (if (big) "" else "${i.part}, ") + "${a.items.count { it.closed } + 1} of ${a.items.size}", back, close = true,
         actions = {
             TextButton({ hurt = true }, Modifier.heightIn(min = 48.dp)) { Text("This hurts") }
-            Box {
-                IconButton({ menu = true }) { Icon(Icons.more, "More") }
-                DropdownMenu(menu, { menu = false }) {
-                    if (i.done.isNotEmpty()) DropdownMenuItem({ Text("Undo last set") }, { menu = false; store.set { undo(it) } })
-                    DropdownMenuItem({ Text("Do this later") }, { menu = false; store.set { later(it).copy(restUntil = 0) } })
-                    DropdownMenuItem({ Text("Skip exercise") }, { menu = false; store.set { close(it) } })
-                    if (m.ladder.isNotEmpty()) DropdownMenuItem({ Text("Choose a step") }, { menu = false; go("path:${m.name}") })
-                    DropdownMenuItem({ Text("End workout") }, { menu = false; store.set { it.copy(active = a.copy(items = a.items.map { x -> x.copy(closed = true) }), restUntil = 0) } })
-                }
-            }
+            ButtonMenu(listOfNotNull(
+                if (i.done.isNotEmpty()) "Undo last set" to { store.set { undo(it) } } else null,
+                "Do this later" to { store.set { later(it).copy(restUntil = 0) } },
+                "Skip exercise" to { store.set { close(it) } },
+                if (m.ladder.isNotEmpty()) "Choose a step" to { go("path:${m.name}") } else null,
+                "End workout" to { store.set { it.copy(active = a.copy(items = a.items.map { x -> x.copy(closed = true) }), restUntil = 0) } },
+            ))
         },
         bottom = {
             if (secs && !timed) {
@@ -80,12 +77,12 @@ private fun clock(s: Int) = "%d:%02d".format(s / 60, s % 60)
                 // sideways there is little height, and the number matters more than wide buttons
                 if (started == 0L && wide) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Second("Without the clock", Modifier.weight(1f).heightIn(min = 56.dp)) { save() }; Main("Start the clock", Modifier.weight(1f)) { run() } }
                 else if (started == 0L) { Second("Set done without the clock", Modifier.fillMaxWidth()) { save() }; Main("Start the clock") { run() } }
-                else Main("Stop") { started = 0; timed = true }
+                else Main(if (n < i.hi) "Stop" else "Target reached, stop", progress = n / i.hi.coerceAtLeast(1).toFloat()) { started = 0; timed = true }
             } else Main("Set done") { save() }
         },
         left = { ClipBox(step?.clip ?: m.name, it) },
     ) {
-        LinearProgressIndicator({ a.items.count { it.closed } / a.items.size.toFloat() }, Modifier.fillMaxWidth().height(8.dp).clearAndSetSemantics {}, trackColor = MaterialTheme.colorScheme.surfaceContainerHigh, gapSize = 0.dp, drawStopIndicator = {})
+        Fill(a.items.count { it.closed } / a.items.size.toFloat())
         val head: @Composable (Modifier) -> Unit = { Head(step?.name ?: m.title, if (step != null && step.name != m.title) m.title else null, it) }
         if (big) head(Modifier)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -134,17 +131,29 @@ private fun clock(s: Int) = "%d:%02d".format(s / 60, s % 60)
     }
 }
 
+/** Asked here and not at the start, because here it is clear what it is for. */
+@Composable private fun Buzz() {
+    val c = LocalContext.current; val name = android.Manifest.permission.POST_NOTIFICATIONS
+    var on by remember { mutableStateOf(c.checkSelfPermission(name) == android.content.pm.PackageManager.PERMISSION_GRANTED) }
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { yes ->
+        on = yes
+        // after two refusals Android no longer asks, so the switch in its settings is the only way
+        if (!yes && !(c as android.app.Activity).shouldShowRequestPermissionRationale(name)) runCatching { c.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, c.packageName)) }
+    }
+    if (!on) Box20 { Sub("Put your phone down"); Text("It can buzz when rest is over and show the clock on the lock screen.", color = soft); Spacer(Modifier.height(8.dp)); Second("Turn on") { ask.launch(name) } }
+}
+
 @Composable private fun Undo(store: Store) { if (store.state.active!!.item.done.isNotEmpty()) TextButton({ store.set { undo(it) } }, Modifier.heightIn(min = 48.dp)) { Text("Undo set") } }
 
 @Composable private fun Resting(store: Store, left: Int, back: () -> Unit) {
     val s = store.state; val a = s.active!!; val i = a.item; val m = store.plan.move(i.move)
     fun add(sec: Int) = store.set { it.copy(restUntil = it.restUntil + sec * 1000L, restOf = (it.restOf + sec).coerceAtLeast(1)) }
-    Page("Rest", back, close = true, actions = { Undo(store) }, bottom = { Main("Skip rest") { store.set { it.copy(restUntil = 0) } } },
+    Page("Rest", back, close = true, actions = { Undo(store) }, bottom = { Main("Skip rest", progress = 1 - left / s.restOf.coerceAtLeast(1).toFloat()) { store.set { it.copy(restUntil = 0) } } },
         left = { mod -> Box(mod.heightIn(min = 240.dp), Alignment.Center) {
             Ring(left / s.restOf.coerceAtLeast(1).toFloat(), MaterialTheme.colorScheme.primary, 14.dp, Modifier.size(232.dp))
             Column(horizontalAlignment = Alignment.CenterHorizontally) { Huge(clock(left), 68.dp); Text("of ${clock(s.restOf)}", color = soft) }
         } }) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { Second("\u221215 s", Modifier.weight(1f)) { add(-15) }; Second("+15 s", Modifier.weight(1f)) { add(15) } }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Second("\u221215 s", Modifier.weight(1f)) { add(-15) }; Second("+15 s", Modifier.weight(1f)) { add(15) } }
         Box20 {
             val unit = if (m.secsAt(s.stepOf(m))) " s" else " reps"
             Text(if (i.done.isEmpty()) "Next exercise" else "Next, set ${i.done.size + 1} of ${i.sets}", color = soft)
@@ -152,6 +161,7 @@ private fun clock(s: Int) = "%d:%02d".format(s / 60, s % 60)
             Text((if (s.loaded(m)) kilos(s.kgOf(m)) + ", " else "") + (if (i.lo == i.hi) "${i.hi}" else "${i.lo}-${i.hi}") + unit)
             if (m.load == "bar") Plates(store.rules.plates(s.kgOf(m), s.bar, s.plates).first)
         }
+        Buzz()
     }
 }
 
@@ -164,14 +174,14 @@ private fun clock(s: Int) = "%d:%02d".format(s / 60, s % 60)
     val then = store.rules.apply(s, m, advice)
     Page(m.title, back, close = true, actions = { Undo(store) }, bottom = { Main("Next", enabled = effort > 0) { store.set { close(it, if (use) advice else Advice.STAY, reached) } } }) {
         Head("How hard was it?", "Aim for ${i.effort}. 10 means not one more rep.")
-        for (row in listOf(1..5, 6..10)) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (row in listOf(1..5, 6..10)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (n in row) FilterChip(effort == n, { effort = n }, { Text("$n", Modifier.fillMaxWidth(), textAlign = TextAlign.Center, fontSize = 18.sp) }, Modifier.weight(1f).height(56.dp).semantics { contentDescription = "Effort $n of 10" }, shape = RoundedCornerShape(16.dp))
         }
         Text("Sets: " + i.done.joinToString(", ") + if (m.secsAt(s.stepOf(m))) " s" else "", color = soft)
         if (m.skill != null && step != null) Box20(warm = true) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Sub("Did you reach the target?"); Text(step.next); Text("Twice, and the next step opens up.") }
-                Switch(reached, { reached = it }, Modifier.semantics { contentDescription = "Target reached" })
+                Toggle(reached, "Target reached") { reached = it }
             }
         }
         val change = when {
@@ -182,7 +192,7 @@ private fun clock(s: Int) = "%d:%02d".format(s / 60, s % 60)
         if (change != null) Box20 {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Sub(change); if (then != s) Text(if (advice == Advice.UP) "It was easier than planned." else "It was harder than planned.", color = soft) }
-                if (then != s) Switch(use, { use = it }, Modifier.semantics { contentDescription = "Use this next time" })
+                if (then != s) Toggle(use, "Use this next time") { use = it }
             }
         }
     }

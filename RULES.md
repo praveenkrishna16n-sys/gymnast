@@ -93,6 +93,20 @@ Rules marked **(mine)** are the assistant's choices, not something the user aske
    - A home screen widget with today's workout
    - Small, quick animations between screens; they switch off when the phone's "remove animations" setting is on
 
+28a. Design wishes of 1 January 2027, and how the app follows them **(the details are mine)**:
+   - Visual hierarchy: one big thing per screen, then the main button, then the rest in quieter cards
+   - Spacing in steps of 8 (4 inside tight groups), and one type scale: 36, 28, 22, 18, 16, 14, 12
+   - Today opens with a hero in the day's colour that reaches all edges, behind the status bar
+   - The tab bar is a pane of frosted glass floating over the page; its marker glides from tab to tab
+   - Ambient light: a soft glow in the day's colour at the top of every page
+   - Switches whose thumb squashes as it moves; bars that overshoot a little and settle
+   - The "More" menu grows out of its button
+   - The clock and rest buttons are their own progress bars
+   - Search in the library unrolls from its button
+   - The big body can be tilted with a sideways drag
+   - A soft placeholder holds the place of pictures and videos until they are ready
+28b. Easier for newcomers (1 January 2027) **(mine)**: setup is three short pages with a "Not sure" way out; Today says how long the workout takes; the app asks for notifications during the first rest, where it can say why, and never over an exercise.
+
 ## Safety
 
 20. A "this hurts" button swaps the exercise for an easier one. The app does not diagnose, and says to see a doctor or physio for pain that stays. **(mine)**

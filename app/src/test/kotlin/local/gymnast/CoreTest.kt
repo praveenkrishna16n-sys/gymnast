@@ -189,6 +189,15 @@ class CoreTest {
         val squat = plan.move("Barbell squat"); val s = State(kg = mapOf(squat.name to 20.0))
         assertEquals(25.0, s.copy(bar = 25.0).kgOf(squat), 0.0); assertEquals(20.0, s.copy(bar = 15.0).kgOf(squat), 0.0); assertEquals(15.0, State(bar = 15.0).kgOf(squat), 0.0)
     }
+    @Test fun searchFindsNamesAndMuscles() {
+        fun find(t: String) = plan.moves.values.filter { it.matches(t) }.map { it.name }
+        assertTrue("Barbell squat" in find("SQUAT bar")); assertTrue("Dip ladder" in find("dip")); assertTrue("Pull-up ladder" in find("pull up")); assertTrue(find("abs").all { n -> "abs" in plan.move(n).main || "abs" in n.lowercase() })
+        assertTrue(find("zzz").isEmpty())
+    }
+    @Test fun workoutLengthAddsUpItsParts() {
+        for (day in plan.days + Plan.REST) { val i = plan.workout(day, false); val n = r.minutes(i, day); assertTrue("$day $n", n in 20..110 && n % 5 == 0) }
+        assertEquals(13, r.minutes("Heavy lift", listOf(Item("Heavy lift", "Barbell squat", 4, 4, 6)), "x"))
+    }
     @Test fun undoTakesBackOnlyTheLastSet() {
         val s = r.begin(State(), "Legs + long stretch").let { s -> s.copy(active = s.active!!.copy(at = s.active!!.items.indexOfFirst { it.move == "Barbell squat" })) }
         val one = r.logSet(s, 5, d, 0); val back = r.undo(r.logSet(one, 9, d, 0))
