@@ -31,7 +31,7 @@ Rules marked **(mine)** are the assistant's choices, not something the user aske
 12a. Every exercise, mobility drill and stretch has a form page (asked for on 31 December 2026). It opens with one tap from the set screen, the library and the week.
 12b. Each page shows a looping clip of the anatomical body doing the move, with the working muscles in blue and the helping ones in light blue, then up to four short steps with breathing, the common mistakes with how to fix them, and where you should feel it. It works without internet; the video of a real person is one more tap. **(the contents are mine; clips instead of photos were asked for on 31 December 2026)**
 12c. Wording and positions come from open sources first: Free Exercise DB (steps are public domain), then Get Gymnast Fit's own cues. SOURCES.md lists which source each exercise uses. Free Exercise DB's photos are not cleared for reuse, so they are only looked at, never put in the app. **(mine)**
-12d. The set screen shows the clip and one form reminder at a time. The clips are used everywhere an exercise is shown: set, form, skills, library. No stick figures. If the phone is set to remove animations, a clip shows its end position and plays on tap. **(the last sentence is mine)**
+12d. The set screen shows the clip and one form reminder at a time. The clips are used everywhere an exercise is shown: set, form, skills, library. No stick figures. Small ones in lists are still pictures, because dozens moving at once took 330 MB and a full processor core (1 January 2027). If the phone is set to remove animations, a clip shows its end position and plays on tap. **(the last sentence is mine)**
 
 ## Skills
 
@@ -80,7 +80,7 @@ Rules marked **(mine)** are the assistant's choices, not something the user aske
 
 ## Look and feel
 
-24. The design is clean and neat and follows Google's Android guidelines: Material 3, built with Jetpack Compose, Google's own toolkit. The preview is `preview/index.html`.
+24. The design is clean and neat and follows Google's Android guidelines: Material 3, built with Jetpack Compose, Google's own toolkit.
 25. From Google's app quality list: buttons at least 48 dp, readable contrast, light and dark looks, screen fills to the edges, works upright and sideways, and an unfinished workout is never lost. **(the choice of points is mine)**
 26. One main button per screen, at the bottom where the thumb is. During a set, the numbers can be read from two metres away. **(mine)**
 27. The app is colourful (asked for on 31 December 2026). Every training day has its own colour: Chest red, Triceps orange, Back blue, Biceps purple, Shoulders teal, Legs green, rest day pink. The colour follows the day and its moves on every screen, in the 12-week calendar and in the widget; mobility and stretches are pink. A colour never stands alone: the name is always there too. A test fails if text on any of the colours is hard to read. The phone's wallpaper colours can be chosen instead under Settings. **(the colours are mine)**
@@ -119,5 +119,8 @@ The three clips are shrunk before they go into the app. Nothing else is download
 - Compose is the September 2026 release: the newer ones need Android platform 37.1, which was not on the download list.
 - Clips: `npm install` in `tools/` once (Motion 15.1.0, MIT licence), set up Blender's light version as the top of `tools/render.py` says (bpy 5.3.1, GPL, only used on the Mac), then `tools/blender/bin/python tools/render.py <body model> preview/clips app/src/main/assets/ends`.
 - Form pages and ladders are written in `tools/form.txt`; `python3 tools/make-form.py` checks them and makes the app's form.json and skills.json. Run it after changing skills.json or credits.json too. It stops if a step has no video or no maker.
+- Stretch ladders (pancake, splits, bridge) offer the next step after two sessions where every hold reached the full target.
+- "Undo set" takes back the last set of the exercise you are on. "This hurts" keeps the sets already done in the workout.
+- The app reads plan.json through a link, so there is one plan only.
 - A ladder step moves up only when every set reaches the full target. Weighted steps end at 10 kg extra. Resting is 150 seconds after heavy sets, 90 after skill and strength, 60 after conditioning.
 - Exported data can be brought back under Settings. The coach's short opening clip exists only for Back and Biceps days.

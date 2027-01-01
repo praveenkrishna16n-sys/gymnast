@@ -20,7 +20,7 @@ class CoreTest {
         for (m in plan.moves.values) { assertTrue(m.name, asset("clips/${slug(m.name)}.webp").exists() && asset("ends/${slug(m.name)}.webp").exists()); assertTrue(m.by.isNotBlank()) }
         val steps = plan.moves.values.flatMap { it.ladder }; assertEquals(79, steps.size)
         for (s in steps) { assertTrue(s.name, Regex("[\\w-]{11}(@\\d+-\\d+)?").matches(s.video) && s.by.isNotBlank()); if ("@" in s.video) s.video.substringAfter("@").split("-").let { (a, b) -> assertTrue(s.name, a.toInt() < b.toInt()) } }
-        for (s in plan.skills.values.flatMap { it.steps }) assertTrue(s.name, asset("clips/${slug(s.clip!!)}.webp").exists())
+        for (s in plan.skills.values.flatMap { it.steps }) assertTrue(s.name, asset("clips/${slug(s.clip!!)}.webp").exists() && asset("ends/${slug(s.clip!!)}.webp").exists())
         for (m in plan.moves.values) if (m.video.startsWith("wger:")) assertTrue(asset("wger/${m.video.drop(5)}.mp4").exists())
     }
     @Test fun daysFollowTheCoachsOrder() {
@@ -160,6 +160,43 @@ class CoreTest {
         assertEquals("nothing done, no training day", emptyList<Any>(), r.finish(s, d).sessions)
         val last = s.copy(active = s.active!!.copy(items = s.active!!.items.map { it.copy(closed = true) }.toMutableList().also { it[0] = it[0].copy(closed = false) }, at = 5))
         assertEquals("comes back to what was left", 0, r.later(last).active!!.at)
+    }
+    @Test fun movingUpInAWorkoutChangesTheTargetToo() {
+        val sit = plan.move("L-sit ladder")
+        val s = r.setStep(r.practise(State(hits = mapOf(sit.name to 2)), sit, 0), sit, 1)
+        assertEquals(15 to 20, s.active!!.item.let { it.lo to it.hi })
+        val tests = r.start(r.begin(State(), "Triceps + abs"), 30, 5, 5, 20, true, true)
+        assertEquals("new tests change the open workout", 6, tests.active!!.items.first { it.move == "Dip ladder" }.hi)
+    }
+    @Test fun swappingKeepsTheSetsAlreadyDone() {
+        val s = r.begin(State(), "Legs + long stretch").let { s -> s.copy(active = s.active!!.copy(at = s.active!!.items.indexOfFirst { it.move == "Barbell squat" })) }
+        val hurt = r.swap(r.logSet(r.logSet(s, 5, d, 0), 5, d, 0))
+        val (squat, lunge) = hurt.active!!.items.subList(s.active!!.at, s.active!!.at + 2)
+        assertEquals(listOf(5, 5), squat.done); assertTrue(squat.closed); assertEquals(2, squat.sets); assertEquals("Lunge" to 2, lunge.move to lunge.sets); assertEquals(lunge, hurt.active!!.item)
+        assertEquals("still a training day", listOf(d to "Legs + long stretch"), r.finish(hurt, d).sessions)
+        assertEquals("nothing done yet: replaced", s.active!!.items.size, r.swap(s).active!!.items.size)
+    }
+    @Test fun stretchLaddersOfferTheNextStep() {
+        fun legs(s: State, short: Int = 0): State { var x = r.begin(s, "Legs + long stretch"); while (!x.active!!.finished) x = x.active!!.item.let { if (it.flexible) r.logSet(x, it.hi - short, d, 0) else r.close(x) }; return r.finish(x, d) }
+        val once = legs(State()); val twice = legs(once)
+        for (n in listOf("Pancake ladder", "Front split ladder", "Side split ladder", "Bridge ladder")) {
+            val m = plan.move(n); assertFalse(n, r.offersNext(once, m)); assertTrue(n, r.offersNext(twice, m)); assertFalse(n, r.offersNext(legs(legs(State(), 5), 5), m))
+            assertEquals(1, r.setStep(twice, m, 1).stepOf(m))
+        }
+        assertFalse(r.offersNext(State(hits = mapOf("Dip ladder" to 2)), plan.move("Dip ladder")))
+    }
+    @Test fun aBarLiftIsNeverLighterThanTheBar() {
+        val squat = plan.move("Barbell squat"); val s = State(kg = mapOf(squat.name to 20.0))
+        assertEquals(25.0, s.copy(bar = 25.0).kgOf(squat), 0.0); assertEquals(20.0, s.copy(bar = 15.0).kgOf(squat), 0.0); assertEquals(15.0, State(bar = 15.0).kgOf(squat), 0.0)
+    }
+    @Test fun undoTakesBackOnlyTheLastSet() {
+        val s = r.begin(State(), "Legs + long stretch").let { s -> s.copy(active = s.active!!.copy(at = s.active!!.items.indexOfFirst { it.move == "Barbell squat" })) }
+        val one = r.logSet(s, 5, d, 0); val back = r.undo(r.logSet(one, 9, d, 0))
+        assertEquals(one.sets, back.sets); assertEquals(one.active, back.active); assertEquals(0L, back.restUntil)
+        assertEquals(s, r.undo(s))
+    }
+    @Test fun aHardSetAtTheLowestStepChangesNothing() {
+        for (n in listOf("Handstand ladder", "Dip ladder", "Barbell squat")) { val s = State(hits = mapOf(n to 1)); assertEquals(n, s, r.apply(s, plan.move(n), Advice.DOWN)) }
     }
     @Test fun anOpenPracticeSessionDoesNotCrashTheFirstScreen() {
         val s = r.practise(State(), plan.move("L-sit ladder"), 0)

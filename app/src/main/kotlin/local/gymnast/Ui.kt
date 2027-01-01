@@ -68,20 +68,23 @@ var today: LocalDate by mutableStateOf(LocalDate.now())
 val Context.app get() = applicationContext as App
 private fun still(c: Context) = Settings.Global.getFloat(c.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
-/** The moving body. With "remove animations" on, it shows the end position and moves only after a tap. */
-@Composable fun Clip(name: String, modifier: Modifier = Modifier, tappable: Boolean = true) {
+/** Two at a time: a long list would otherwise unpack all its pictures at once, and that memory does not come back. */
+private val decoding = Dispatchers.IO.limitedParallelism(2)
+
+/** The moving body. With "remove animations" on, it shows the end position and moves only after a tap. Small ones in lists never move: dozens at once take 300 MB. */
+@Composable fun Clip(name: String, modifier: Modifier = Modifier, tappable: Boolean = true, moving: Boolean = true) {
     val c = LocalContext.current
-    val still = remember { still(c) }
+    val still = remember { !moving || still(c) }
     var play by remember(name) { mutableStateOf(!still) }
     val picture by produceState<Drawable?>(null, name, play) {
-        value = withContext(Dispatchers.IO) {
-            runCatching { ImageDecoder.decodeDrawable(ImageDecoder.createSource(c.assets, (if (play) "clips/" else "ends/") + slug(name) + ".webp")) }.getOrNull()
+        value = withContext(decoding) {
+            runCatching { ImageDecoder.decodeDrawable(ImageDecoder.createSource(c.assets, (if (play) "clips/" else "ends/") + slug(name) + ".webp")) { d, _, _ -> if (!moving) d.setTargetSampleSize(2) } }.getOrNull()
         }
     }
     DisposableEffect(picture) { val a = picture as? AnimatedImageDrawable; a?.start(); onDispose { a?.stop() } }
     AndroidView(
         { ImageView(it).apply { scaleType = ImageView.ScaleType.FIT_CENTER; importantForAccessibility = ImageView.IMPORTANT_FOR_ACCESSIBILITY_NO } },
-        modifier.then(if (still && tappable) Modifier.clickable(onClickLabel = if (play) "Stop" else "Play") { play = !play } else Modifier).semantics { contentDescription = "$name, moving picture"; role = Role.Image },
+        modifier.then(if (still && tappable) Modifier.clickable(onClickLabel = if (play) "Stop" else "Play") { play = !play } else Modifier).semantics { contentDescription = if (moving) "$name, moving picture" else name; role = Role.Image },
     ) { it.setImageDrawable(picture) }
 }
 @Composable fun ClipBox(name: String, modifier: Modifier) = Surface(modifier, RoundedCornerShape(28.dp), MaterialTheme.colorScheme.primaryContainer) { Clip(name, Modifier.fillMaxSize().padding(4.dp)) }
@@ -108,7 +111,7 @@ private fun still(c: Context) = Settings.Global.getFloat(c.contentResolver, Sett
 @Composable fun Line(title: String, sub: String?, end: String? = null, first: Boolean = false, clip: String? = null, onClick: (() -> Unit)? = null) {
     if (!first) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     Row((if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 6.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        if (clip != null) Clip(clip, Modifier.size(64.dp), tappable = false)
+        if (clip != null) Clip(clip, Modifier.size(64.dp), tappable = false, moving = false)
         Column(Modifier.weight(1f)) { Text(title, style = MaterialTheme.typography.bodyLarge); if (sub != null) Text(sub, style = MaterialTheme.typography.bodyMedium, color = soft) }
         if (end != null) Text(end, style = MaterialTheme.typography.bodyMedium, color = soft)
     }

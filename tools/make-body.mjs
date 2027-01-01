@@ -1,4 +1,4 @@
-// Turns the male views of muscle-map-svg into preview/body.js: node tools/make-body.mjs <muscle-map-svg folder>
+// Turns the male views of muscle-map-svg into the app's body.json: node tools/make-body.mjs <muscle-map-svg folder>
 // This runs that project's library (geometry only, no network).
 import {readFileSync, writeFileSync} from 'node:fs';
 const R = process.argv[2];
@@ -28,19 +28,8 @@ for (const side of ['front', 'back']) {
   const extra = under => EXTRA[side].filter(e => e[2] === under).map(([m, d]) => [m, d, 1]);
   out[side] = [['', svg.match(/id="silhouette-shape"[^>]* d="([^"]+)"/)[1]], ...extra(true), ...muscles, ...extra(false)];
 }
-// The sample week in the preview: Wednesday evening, after Chest, Triceps and Back
-const plan = JSON.parse(readFileSync(new URL('../plan.json', import.meta.url))), sets = {}, trains = {};
-for (const day of ['Chest', 'Triceps + abs', 'Back']) for (const [name, n] of Object.entries(plan.week[day])) {
-  const {main, helps} = plan.exercises[name];
-  for (const m of main) sets[m] = (sets[m] ?? 0) + n;
-  for (const m of helps) sets[m] = (sets[m] ?? 0) + n / 2;
-}
-for (const [name, {main}] of Object.entries(plan.exercises)) for (const m of main) (trains[m] ??= []).push(name);
-const missing = Object.keys(trains).filter(m => !drawn.has(m));
+const plan = JSON.parse(readFileSync(new URL('../plan.json', import.meta.url)));
+const missing = [...new Set(Object.values(plan.exercises).flatMap(x => x.main))].filter(m => !drawn.has(m));
 if (missing.length) throw new Error('no shape for ' + missing);
 console.log(drawn.size, 'muscles drawn');
-writeFileSync(new URL('../preview/body.js', import.meta.url), `/* Fit Mit With anatomy atlas (CC BY-SA 4.0), adapted from Z-Anatomy (CC BY-SA 4.0) and BodyParts3D, Database Center for
-Life Science (CC BY 4.0), drawn with muscle-map-svg. Changed here: muscles grouped and recoloured. This file: CC BY-SA 4.0,
-https://creativecommons.org/licenses/by-sa/4.0/ */
-const BODY=${JSON.stringify(out)};\nconst SETS=${JSON.stringify(sets)};\nconst TRAINS=${JSON.stringify(trains)};\n`);
 writeFileSync(new URL('../app/src/main/assets/body.json', import.meta.url), JSON.stringify(out));

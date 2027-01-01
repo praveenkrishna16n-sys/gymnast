@@ -50,6 +50,7 @@ private fun tabIcon(k: String) = when (k) { "today" -> Icons.today; "week" -> Ic
     LaunchedEffect(store.state.active == null) { if (store.state.active == null) stack = ArrayList(stack.filter { it != "workout" && it != "day:${Rules.PRACTICE}" }) }
     BackHandler(stack.size > 1 || stack.last() != "today") { if (stack.size > 1) back() else stack = arrayListOf("today") }
 
+    store.problem?.let { p -> AlertDialog({ store.problem = null }, { TextButton({ store.problem = null }) { Text("OK") } }, title = { Text("Your data") }, text = { Text(p) }) }
     if (!store.state.ready) { Setup(store); return }
     AnimatedContent(stack.toList(), contentKey = { it.last() }, transitionSpec = {
         val dir = if (targetState.size > initialState.size) 1 else if (targetState.size < initialState.size) -1 else 0
@@ -79,7 +80,6 @@ private fun tabIcon(k: String) = when (k) { "today" -> Icons.today; "week" -> Ic
             } }
         }
     }
-    store.problem?.let { p -> AlertDialog({ store.problem = null }, { TextButton({ store.problem = null }) { Text("OK") } }, title = { Text("Your data") }, text = { Text(p) }) }
 }
 
 @Composable private fun Tabs(at: String, to: (String) -> Unit, content: @Composable () -> Unit) {

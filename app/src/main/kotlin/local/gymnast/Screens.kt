@@ -94,14 +94,14 @@ private fun coachClip(day: String) = if (day == "Back" || day == "Biceps + abs")
         store.state.cardio.lastOrNull { it.day == today }?.let { x -> TextButton({ store.set { it.copy(cardio = it.cardio - x) } }) { Text("Undo today's ${x.minutes} minutes") } }
     } }, confirmButton = { TextButton({ store.set { it.copy(cardio = it.cardio + Cardio(LocalDate.now(), min, hard)) }; close() }) { Text("Add") } }, dismissButton = { TextButton(close) { Text("Cancel") } })
 }
-@Composable fun Pick(t: String, on: Boolean, click: () -> Unit) = FilterChip(on, click, { Text(t) }, Modifier.heightIn(min = 48.dp))
+@Composable fun Pick(t: String, on: Boolean, click: () -> Unit) = FilterChip(on, click, { Text(t) }, Modifier.heightIn(min = 48.dp), leadingIcon = if (on) { { Icon(Icons.check, null, Modifier.size(18.dp)) } } else null)
 
 @Composable fun WeekScreen(store: Store, go: (String) -> Unit) = Col {
     val s = store.state; val next = store.rules.nextDay(s, today); val mon = store.rules.monday(today)
     Head("Week", "Any day, in any order")
     for (day in store.plan.days + Plan.REST) Tint(day) { Box20(bright = true, onClick = { go("day:$day") }) { Row(verticalAlignment = Alignment.CenterVertically) {
         val lift = store.plan.heavy[day]
-        Clip(lift ?: "Cossack squats", Modifier.size(72.dp), tappable = false); Spacer(Modifier.width(12.dp))
+        Clip(lift ?: "Cossack squats", Modifier.size(72.dp), tappable = false, moving = false); Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Sub(day); Text(if (lift != null) "Heavy: ${store.plan.move(lift).title}" else "20 easy minutes of mobility, optional", color = soft)
             if (day == "Biceps + abs" || day == Plan.REST) Text("Then 30 minutes of easy cardio", color = soft)
@@ -134,7 +134,7 @@ private fun coachClip(day: String) = if (day == "Back" || day == "Biceps + abs")
 }
 @Composable private fun SkillCard(name: String, m: Move, s: State, day: String?, open: () -> Unit) = Tint(day) { Box20(bright = true, onClick = open) { Row(verticalAlignment = Alignment.CenterVertically) {
     val at = s.stepOf(m); val c = MaterialTheme.colorScheme
-    Clip(s.current(m)!!.clip ?: m.name, Modifier.size(88.dp), tappable = false); Spacer(Modifier.width(12.dp))
+    Clip(s.current(m)!!.clip ?: m.name, Modifier.size(88.dp), tappable = false, moving = false); Spacer(Modifier.width(12.dp))
     Column(Modifier.weight(1f)) {
         Sub(name); Text("Step ${at + 1} of ${m.ladder.size}: ${s.current(m)!!.name}", color = soft); Spacer(Modifier.height(8.dp))
         val miss = missing
@@ -161,7 +161,7 @@ private fun coachClip(day: String) = if (day == "Back" || day == "Biceps + abs")
         if (at != now) Text("Practising here makes step ${at + 1} your step in the week too.", color = soft)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Second("Form") { go("form:$name") }; Second("Video") { go("video:$name:$at") } }
         if (skill != null) { Text("Have this first: ${skill.needs.replaceFirstChar { it.lowercase() }}."); Sub("Helps you get there")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { skill.helpers.forEach { h -> AssistChip({ go("form:$h") }, { Text(store.plan.move(h).title) }, Modifier.heightIn(min = 48.dp)) } } }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { skill.helpers.forEach { h -> AssistChip({ go("form:$h") }, { Text(store.plan.move(h).title) }, Modifier.heightIn(min = 48.dp)) } } }
     }
 }
 
@@ -223,7 +223,7 @@ private fun amount(m: Move, e: Entry) = (if (e.kg > 0) kilos(e.kg) + " x " else 
             Text("By ${at?.by ?: m?.by ?: "Get Gymnast Fit"}, on YouTube. " + (if (to > 0) "It repeats the part for this move. " else "") + "Videos need internet; everything else works without it.", color = soft)
             Second("Open in YouTube") { openLink(c, "https://www.youtube.com/watch?v=$id" + if (from > 0) "&t=${from}s" else "") }
         }
-        m?.steps?.forEachIndexed { i, t -> Text("${i + 1}. $t") }
+        at?.tip?.let { Text(it) } ?: m?.steps?.forEachIndexed { i, t -> Text("${i + 1}. $t") }
     }
 }
 private fun player(id: String, from: Int, to: Int) = """<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><meta name=referrer content="strict-origin-when-cross-origin">
@@ -287,7 +287,7 @@ fun sets(n: Double?) = (n ?: 0.0).let { (if (it % 1 == 0.0) "${it.toInt()}" else
             Sub("12 weeks"); Spacer(Modifier.height(8.dp))
             val first = store.rules.monday(today).minusWeeks(11); val per = s.sets.groupingBy { it.day }.eachCount(); val cardio = s.cardio.map { it.day }.toSet(); val trained = s.sessions.toMap()
             val days = (0L..83L).count { first.plusDays(it).let { d -> d in per || d in cardio } }
-            Row(Modifier.fillMaxWidth().widthIn(max = 420.dp).semantics(true) { contentDescription = "$days active days in 12 weeks" }, Arrangement.spacedBy(5.dp)) { for (w in 0L..11L) Column(Modifier.weight(1f), Arrangement.spacedBy(5.dp)) { for (d in 0L..6L) {
+            Row(Modifier.widthIn(max = 420.dp).fillMaxWidth().semantics(true) { contentDescription = "$days active days in 12 weeks" }, Arrangement.spacedBy(5.dp)) { for (w in 0L..11L) Column(Modifier.weight(1f), Arrangement.spacedBy(5.dp)) { for (d in 0L..6L) {
                 val x = first.plusDays(w * 7 + d); val k = per[x] ?: 0; val hue = dayColour(trained[x])
                 Box(Modifier.fillMaxWidth().aspectRatio(1f).background(if (k >= 15) hue else if (k > 0 || x in cardio) lerp(p.surfaceContainerHighest, hue, .5f) else if (x > today) p.surfaceContainer else p.surfaceContainerHighest, RoundedCornerShape(5.dp)))
             } } }
@@ -311,7 +311,7 @@ fun sets(n: Double?) = (n ?: 0.0).let { (if (it % 1 == 0.0) "${it.toInt()}" else
     val s = store.state
     Box20 {
         Stepper("Empty bar", kilos(s.bar), { store.set { it.copy(bar = (it.bar - 2.5).coerceAtLeast(2.5)) } }, { store.set { it.copy(bar = (it.bar + 2.5).coerceAtMost(30.0)) } })
-        Text("Plates your gym has", Modifier.padding(top = 8.dp)); FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Plates your gym has", Modifier.padding(vertical = 8.dp)); FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(25.0, 20.0, 15.0, 10.0, 5.0, 2.5, 2.0, 1.25, 1.0).forEach { p -> Pick(kilos(p), p in s.plates) { store.set { it.copy(plates = if (p in it.plates) it.plates - p else (it.plates + p).sortedDescending()) } } }
         }
     }

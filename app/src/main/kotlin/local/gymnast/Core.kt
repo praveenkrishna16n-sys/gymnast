@@ -126,7 +126,7 @@ data class State(
     fun current(m: Move) = m.ladder.getOrNull(stepOf(m))
     /** Weighted steps of a ladder, such as weighted dips, take a weight too. */
     fun loaded(m: Move) = m.load != "none" || current(m)?.name?.startsWith("Weighted") == true
-    fun kgOf(m: Move) = kg[m.name] ?: when (m.load) { "bar" -> bar; "db" -> 6.0; "stack" -> 10.0; else -> 5.0 }
+    fun kgOf(m: Move) = if (m.load == "bar") maxOf(kg[m.name] ?: bar, bar) else kg[m.name] ?: when (m.load) { "db" -> 6.0; "stack" -> 10.0; else -> 5.0 }
 
     fun toJson(): String = JSONObject().apply {
         put("version", 1)
@@ -210,12 +210,15 @@ class Rules(val plan: Plan) {
         if (s.loaded(m) && !leaves) {
             val by = if (m.name == "Barbell squat") 5.0 else if (m.load == "bar" || m.load == "stack") 2.5 else 2.0
             val least = if (m.load == "bar") s.bar else if (m.load == "none") 0.0 else 1.0
-            return s.copy(kg = s.kg + (m.name to (s.kgOf(m) + d * by).coerceAtLeast(least)))
+            val kg = (s.kgOf(m) + d * by).coerceAtLeast(least)
+            return if (kg == s.kgOf(m)) s else s.copy(kg = s.kg + (m.name to kg))
         }
         if (m.ladder.isEmpty() || m.skill != null && d > 0) return s
-        return setStep(s, m, s.stepOf(m) + d)
+        return if (s.stepOf(m) + d in m.ladder.indices) setStep(s, m, s.stepOf(m) + d) else s
     }
-    fun setStep(s: State, m: Move, step: Int) = s.copy(step = s.step + (m.name to step.coerceIn(m.ladder.indices)), hits = s.hits - m.name)
+    fun setStep(s: State, m: Move, step: Int) = refit(s.copy(step = s.step + (m.name to step.coerceIn(m.ladder.indices)), hits = s.hits - m.name))
+    /** Exercises not started yet follow the steps as they are now. */
+    private fun refit(s: State) = s.copy(active = s.active?.let { a -> a.copy(items = a.items.map { if (it.closed || it.done.isNotEmpty()) it else fit(it, s) }) })
 
     private fun fit(i: Item, s: State): Item {
         val step = s.current(plan.move(i.move)) ?: return i
@@ -244,7 +247,15 @@ class Rules(val plan: Plan) {
         val m = plan.move(i.move)
         val done = i.copy(done = i.done + n)
         val next = s.copy(sets = s.sets + Entry(today, m.name, s.stepOf(m), n, if (s.loaded(m)) s.kgOf(m) else 0.0), active = a.with(done), restUntil = if (i.rest > 0) now + i.rest * 1000L else 0, restOf = i.rest)
-        return if (i.flexible && done.done.size >= i.sets) close(next) else next
+        // stretches are not asked about effort, so the clock decides if the target was reached
+        return if (i.flexible && done.done.size >= i.sets) close(next, reached = m.ladder.isNotEmpty() && done.done.all { it >= i.hi }) else next
+    }
+    /** Takes back the last set of the exercise you are on. */
+    fun undo(s: State): State {
+        val a = s.active ?: return s
+        val last = s.sets.indexOfLast { it.move == a.item.move }
+        if (a.item.done.isEmpty() || last < 0) return s
+        return s.copy(sets = s.sets.filterIndexed { n, _ -> n != last }, active = a.with(a.item.copy(done = a.item.done.dropLast(1))), restUntil = 0)
     }
     private fun Active.with(i: Item) = copy(items = items.mapIndexed { n, x -> if (n == at) i else x })
 
@@ -254,9 +265,7 @@ class Rules(val plan: Plan) {
         val m = plan.move(a.item.move)
         val counted = if (reached) s.copy(hits = s.hits + (m.name to (s.hits[m.name] ?: 0) + 1)) else s
         val closed = a.with(a.item.copy(closed = true))
-        return later(apply(counted, m, change).copy(active = closed, restUntil = if (closed.finished) 0 else s.restUntil)).let { n ->
-            n.copy(active = n.active!!.copy(items = n.active.items.map { if (it.closed || it.done.isNotEmpty()) it else fit(it, n) }))
-        }
+        return refit(later(apply(counted, m, change).copy(active = closed, restUntil = if (closed.finished) 0 else s.restUntil)))
     }
     fun later(s: State): State {
         val a = s.active ?: return s
@@ -269,7 +278,11 @@ class Rules(val plan: Plan) {
         val m = plan.move(a.item.move)
         val to = m.swap?.let { plan.move(it) } ?: return close(s)
         val left = (a.item.sets - a.item.done.size).coerceAtLeast(1)
-        return s.copy(active = a.with(fit(Item(a.item.part, to.name, left, to.lo, to.hi), s)), restUntil = 0)
+        val easier = fit(Item(a.item.part, to.name, left, to.lo, to.hi), s)
+        if (a.item.done.isEmpty()) return s.copy(active = a.with(easier), restUntil = 0)
+        // the sets already done stay in the workout, closed, and the easier exercise comes next
+        val kept = a.with(a.item.copy(sets = a.item.done.size, closed = true))
+        return s.copy(active = kept.copy(items = kept.items.toMutableList().apply { add(a.at + 1, easier) }, at = a.at + 1), restUntil = 0)
     }
     /** Closes the workout. It counts as a training day only if something was done. */
     fun finish(s: State, today: LocalDate): State {
@@ -278,8 +291,8 @@ class Rules(val plan: Plan) {
         return s.copy(active = null, restUntil = 0, sessions = if (counts) s.sessions + (today to a.day) else s.sessions)
     }
 
-    /** The next skill step is offered once the target was hit in two sessions. */
-    fun offersNext(s: State, m: Move) = m.skill != null && (s.hits[m.name] ?: 0) >= 2 && s.stepOf(m) < m.ladder.lastIndex
+    /** The next step of a skill or a stretch is offered once the target was hit in two sessions. */
+    fun offersNext(s: State, m: Move) = (m.skill != null || m.group != "Strength") && (s.hits[m.name] ?: 0) >= 2 && s.stepOf(m) < m.ladder.lastIndex
 
     /** Plates for one side, biggest first, and the weight that cannot be made. */
     fun plates(total: Double, bar: Double, have: List<Double>): Pair<List<Double>, Double> {
@@ -291,7 +304,7 @@ class Rules(val plan: Plan) {
     /** Starting steps from the first tests. Handstand, Nordic curl and bridge always start at step 1. */
     fun start(s: State, hang: Int, pull: Int, dip: Int, push: Int, deepSquat: Boolean, toes: Boolean): State {
         val up = if (pull == 0) 0 else if (pull < 4) 1 else if (pull < 10) 3 else 4
-        return s.copy(ready = true, hits = emptyMap(), step = mapOf(
+        return refit(s.copy(ready = true, hits = emptyMap(), step = mapOf(
             "Pull-up ladder" to up, "Chin-up ladder" to up,
             "Dip ladder" to if (dip == 0) (if (push >= 10) 1 else 0) else if (dip < 4) 2 else if (dip < 12) 3 else 4,
             "Push-up ladder" to if (push < 5) 0 else if (push < 15) 1 else if (push < 25) 2 else 3,
@@ -299,7 +312,7 @@ class Rules(val plan: Plan) {
             "Tuck front lever press" to if (hang >= 30 && pull >= 5) 1 else 0,
             "Toes to bar ladder" to if (pull >= 5) 1 else 0,
             "Pancake ladder" to if (toes) 1 else 0,
-        ))
+        )))
     }
 
     fun monday(d: LocalDate): LocalDate = d.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))

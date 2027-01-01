@@ -57,14 +57,16 @@ private fun clock(s: Int) = "%d:%02d".format(s / 60, s % 60)
         }
     }
     DisposableEffect(started) { view.keepScreenOn = started != 0L; onDispose { view.keepScreenOn = false } }
+    val big = LocalDensity.current.fontScale > 1.3f
     val save = { store.set { logSet(it, n, LocalDate.now(), System.currentTimeMillis()) } }
     Page(
-        "${i.part}, ${a.items.count { it.closed } + 1} of ${a.items.size}", back, close = true,
+        (if (big) "" else "${i.part}, ") + "${a.items.count { it.closed } + 1} of ${a.items.size}", back, close = true,
         actions = {
             TextButton({ hurt = true }, Modifier.heightIn(min = 48.dp)) { Text("This hurts") }
             Box {
                 IconButton({ menu = true }) { Icon(Icons.more, "More") }
                 DropdownMenu(menu, { menu = false }) {
+                    if (i.done.isNotEmpty()) DropdownMenuItem({ Text("Undo last set") }, { menu = false; store.set { undo(it) } })
                     DropdownMenuItem({ Text("Do this later") }, { menu = false; store.set { later(it).copy(restUntil = 0) } })
                     DropdownMenuItem({ Text("Skip exercise") }, { menu = false; store.set { close(it) } })
                     if (m.ladder.isNotEmpty()) DropdownMenuItem({ Text("Choose a step") }, { menu = false; go("path:${m.name}") })
@@ -74,7 +76,10 @@ private fun clock(s: Int) = "%d:%02d".format(s / 60, s % 60)
         },
         bottom = {
             if (secs && !timed) {
-                if (started == 0L) { Second("Set done without the clock", Modifier.fillMaxWidth()) { save() }; Main("Start the clock") { n = 0; started = System.currentTimeMillis() } }
+                val run = { n = 0; started = System.currentTimeMillis() }
+                // sideways there is little height, and the number matters more than wide buttons
+                if (started == 0L && wide) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Second("Without the clock", Modifier.weight(1f).heightIn(min = 56.dp)) { save() }; Main("Start the clock", Modifier.weight(1f)) { run() } }
+                else if (started == 0L) { Second("Set done without the clock", Modifier.fillMaxWidth()) { save() }; Main("Start the clock") { run() } }
                 else Main("Stop") { started = 0; timed = true }
             } else Main("Set done") { save() }
         },
@@ -82,7 +87,6 @@ private fun clock(s: Int) = "%d:%02d".format(s / 60, s % 60)
     ) {
         LinearProgressIndicator({ a.items.count { it.closed } / a.items.size.toFloat() }, Modifier.fillMaxWidth().height(8.dp).clearAndSetSemantics {}, trackColor = MaterialTheme.colorScheme.surfaceContainerHigh, gapSize = 0.dp, drawStopIndicator = {})
         val head: @Composable (Modifier) -> Unit = { Head(step?.name ?: m.title, if (step != null && step.name != m.title) m.title else null, it) }
-        val big = LocalDensity.current.fontScale > 1.3f
         if (big) head(Modifier)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!big) head(Modifier.weight(1f))
@@ -91,7 +95,7 @@ private fun clock(s: Int) = "%d:%02d".format(s / 60, s % 60)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Set ${i.done.size + 1} of ${i.sets}" + if (each) ", each side" else "", color = soft)
-                Huge("$n", modifier = Modifier.semantics { if (started == 0L) liveRegion = LiveRegionMode.Polite })
+                Huge("$n", if (wide) 72.dp else 96.dp, modifier = Modifier.semantics { if (started == 0L) liveRegion = LiveRegionMode.Polite })
                 Text((if (secs) "seconds" else "reps") + ", target " + if (i.lo == i.hi) "${i.hi}" else "${i.lo}-${i.hi}", color = soft)
             }
             if (started == 0L) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -130,10 +134,12 @@ private fun clock(s: Int) = "%d:%02d".format(s / 60, s % 60)
     }
 }
 
+@Composable private fun Undo(store: Store) { if (store.state.active!!.item.done.isNotEmpty()) TextButton({ store.set { undo(it) } }, Modifier.heightIn(min = 48.dp)) { Text("Undo set") } }
+
 @Composable private fun Resting(store: Store, left: Int, back: () -> Unit) {
     val s = store.state; val a = s.active!!; val i = a.item; val m = store.plan.move(i.move)
     fun add(sec: Int) = store.set { it.copy(restUntil = it.restUntil + sec * 1000L, restOf = (it.restOf + sec).coerceAtLeast(1)) }
-    Page("Rest", back, close = true, bottom = { Main("Skip rest") { store.set { it.copy(restUntil = 0) } } },
+    Page("Rest", back, close = true, actions = { Undo(store) }, bottom = { Main("Skip rest") { store.set { it.copy(restUntil = 0) } } },
         left = { mod -> Box(mod.heightIn(min = 240.dp), Alignment.Center) {
             Ring(left / s.restOf.coerceAtLeast(1).toFloat(), MaterialTheme.colorScheme.primary, 14.dp, Modifier.size(232.dp))
             Column(horizontalAlignment = Alignment.CenterHorizontally) { Huge(clock(left), 68.dp); Text("of ${clock(s.restOf)}", color = soft) }
@@ -143,7 +149,7 @@ private fun clock(s: Int) = "%d:%02d".format(s / 60, s % 60)
             val unit = if (m.secsAt(s.stepOf(m))) " s" else " reps"
             Text(if (i.done.isEmpty()) "Next exercise" else "Next, set ${i.done.size + 1} of ${i.sets}", color = soft)
             Sub(s.current(m)?.name ?: m.title)
-            Text((if (s.loaded(m)) kilos(s.kgOf(m)) + ", " else "") + "${i.lo}-${i.hi}$unit")
+            Text((if (s.loaded(m)) kilos(s.kgOf(m)) + ", " else "") + (if (i.lo == i.hi) "${i.hi}" else "${i.lo}-${i.hi}") + unit)
             if (m.load == "bar") Plates(store.rules.plates(s.kgOf(m), s.bar, s.plates).first)
         }
     }
@@ -156,7 +162,7 @@ private fun clock(s: Int) = "%d:%02d".format(s / 60, s % 60)
     var reached by rememberSaveable { mutableStateOf(false) }
     val advice = if (effort == 0) Advice.STAY else store.rules.advice(i, effort)
     val then = store.rules.apply(s, m, advice)
-    Page(m.title, back, close = true, bottom = { Main("Next", enabled = effort > 0) { store.set { close(it, if (use) advice else Advice.STAY, reached) } } }) {
+    Page(m.title, back, close = true, actions = { Undo(store) }, bottom = { Main("Next", enabled = effort > 0) { store.set { close(it, if (use) advice else Advice.STAY, reached) } } }) {
         Head("How hard was it?", "Aim for ${i.effort}. 10 means not one more rep.")
         for (row in listOf(1..5, 6..10)) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for (n in row) FilterChip(effort == n, { effort = n }, { Text("$n", Modifier.fillMaxWidth(), textAlign = TextAlign.Center, fontSize = 18.sp) }, Modifier.weight(1f).height(56.dp).semantics { contentDescription = "Effort $n of 10" }, shape = RoundedCornerShape(16.dp))
@@ -193,7 +199,7 @@ private fun clock(s: Int) = "%d:%02d".format(s / 60, s % 60)
         for (i in a.items) {
             val m = store.plan.move(i.move)
             if (store.rules.offersNext(s, m) && i.done.isNotEmpty()) Box20(warm = true) {
-                Sub("Ready for ${m.ladder[s.stepOf(m) + 1].name}?"); Text("You reached the ${m.skill} target in two sessions.")
+                Sub("Ready for ${m.ladder[s.stepOf(m) + 1].name}?"); Text("You reached the ${m.skill ?: m.title} target in two sessions.")
                 Spacer(Modifier.height(8.dp)); Second("Move up a step") { store.set { setStep(it, m, it.stepOf(m) + 1) } }
             }
         }
