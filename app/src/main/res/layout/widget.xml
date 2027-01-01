@@ -1,0 +1,8 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget" android:clipToOutline="true" android:gravity="center_vertical" android:orientation="horizontal" android:padding="16dp">
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+        <TextView android:id="@+id/day" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="2" android:ellipsize="end" android:text="Today" android:textColor="@color/on" android:textSize="22sp" />
+        <TextView android:id="@+id/what" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="2" android:ellipsize="end" android:text="Your workout" android:textColor="@color/soft" android:textSize="14sp" />
+    </LinearLayout>
+    <TextView android:id="@+id/go" android:layout_width="wrap_content" android:layout_height="48dp" android:layout_marginStart="12dp" android:background="@drawable/pill" android:gravity="center" android:paddingHorizontal="20dp" android:text="Open" android:textColor="@color/onMain" android:textSize="16sp" />
+</LinearLayout>

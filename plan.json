@@ -1,0 +1,1155 @@
+{
+ "small": [
+  "neck",
+  "upper traps",
+  "lower traps",
+  "serratus",
+  "rotator cuff",
+  "forearms",
+  "shins",
+  "feet",
+  "hip flexors",
+  "side glutes"
+ ],
+ "exercises": {
+  "Tuck front lever press": {
+   "v": "IJGqN-u4FDM@1205-1450",
+   "main": [
+    "lats",
+    "abs"
+   ],
+   "helps": [
+    "lower traps",
+    "forearms"
+   ],
+   "kind": "skill"
+  },
+  "Pull-up ladder": {
+   "v": "IJGqN-u4FDM@1450-2298",
+   "main": [
+    "lats",
+    "biceps"
+   ],
+   "helps": [
+    "mid back",
+    "forearms",
+    "lower traps"
+   ],
+   "kind": "strength"
+  },
+  "Rope face pull": {
+   "v": "3pToT5_DUiY",
+   "main": [
+    "rear shoulders",
+    "mid back"
+   ],
+   "helps": [
+    "rotator cuff",
+    "lower traps"
+   ],
+   "kind": "strength"
+  },
+  "Rope hammer curl": {
+   "v": "V8AR3SGzboU",
+   "main": [
+    "biceps",
+    "forearms"
+   ],
+   "helps": [],
+   "kind": "strength"
+  },
+  "Superman rocking": {
+   "v": "Ioncx912l90@941-1059",
+   "main": [
+    "lower back"
+   ],
+   "helps": [
+    "glutes",
+    "mid back"
+   ],
+   "kind": "conditioning"
+  },
+  "Squat to pistol ladder": {
+   "v": "kikYYlbWqCY@820-2210",
+   "main": [
+    "quads",
+    "glutes"
+   ],
+   "helps": [
+    "inner thighs",
+    "calves"
+   ],
+   "kind": "skill"
+  },
+  "Nordic curl at the lat machine": {
+   "v": "9okm0qEywAI",
+   "main": [
+    "hamstrings"
+   ],
+   "helps": [
+    "calves",
+    "glutes"
+   ],
+   "kind": "strength"
+  },
+  "Rope pull-through": {
+   "v": "DbSF7ipBh5Y",
+   "main": [
+    "glutes",
+    "hamstrings"
+   ],
+   "helps": [
+    "lower back"
+   ],
+   "kind": "strength"
+  },
+  "Side plank hip work": {
+   "v": "y6ymHxGdSPY@764-1090",
+   "main": [
+    "inner thighs",
+    "side glutes"
+   ],
+   "helps": [
+    "obliques"
+   ],
+   "kind": "conditioning"
+  },
+  "Calf raise": {
+   "v": "kikYYlbWqCY@1171-1290",
+   "main": [
+    "calves"
+   ],
+   "helps": [
+    "feet"
+   ],
+   "kind": "conditioning"
+  },
+  "Shin raise at the wall": {
+   "v": "OPEuhclsTUQ",
+   "main": [
+    "shins"
+   ],
+   "helps": [
+    "feet"
+   ],
+   "kind": "conditioning"
+  },
+  "Foot slides and toe raises": {
+   "v": "lkPYNtjHG4A@157-610",
+   "main": [
+    "feet"
+   ],
+   "helps": [
+    "calves"
+   ],
+   "kind": "conditioning"
+  },
+  "Handstand ladder": {
+   "v": "uYMKz2rNOxQ",
+   "main": [
+    "front shoulders",
+    "upper traps"
+   ],
+   "helps": [
+    "serratus",
+    "triceps",
+    "forearms"
+   ],
+   "kind": "skill"
+  },
+  "Dip ladder": {
+   "v": "MJohN70XUV0",
+   "main": [
+    "chest",
+    "triceps"
+   ],
+   "helps": [
+    "front shoulders"
+   ],
+   "kind": "strength"
+  },
+  "Push-up ladder": {
+   "v": "Q5yvykiz468",
+   "main": [
+    "chest"
+   ],
+   "helps": [
+    "triceps",
+    "serratus",
+    "front shoulders"
+   ],
+   "kind": "conditioning"
+  },
+  "Plank lean": {
+   "v": "HD4yWgBXUz0@281-484",
+   "main": [
+    "serratus",
+    "front shoulders"
+   ],
+   "helps": [
+    "abs",
+    "forearms"
+   ],
+   "kind": "skill"
+  },
+  "Cable outward rotation": {
+   "v": "PVdgjHqAes8",
+   "main": [
+    "rotator cuff"
+   ],
+   "helps": [
+    "rear shoulders"
+   ],
+   "kind": "strength"
+  },
+  "L-sit ladder": {
+   "v": "2S3f9TqXVgc@705-1437",
+   "main": [
+    "abs",
+    "hip flexors"
+   ],
+   "helps": [
+    "triceps",
+    "quads"
+   ],
+   "kind": "skill"
+  },
+  "Wrist and finger strength": {
+   "v": "5NpzthA6h3c@934-1486",
+   "main": [
+    "forearms"
+   ],
+   "helps": [],
+   "kind": "conditioning"
+  },
+  "Lat pulldown": {
+   "v": "wger:355",
+   "main": [
+    "lats"
+   ],
+   "helps": [
+    "biceps",
+    "mid back"
+   ],
+   "kind": "strength"
+  },
+  "Shoulder elevation and tilt": {
+   "v": "Ld6EJhb5NyA@323-503",
+   "main": [
+    "upper traps",
+    "lower traps"
+   ],
+   "helps": [
+    "serratus",
+    "side shoulders"
+   ],
+   "kind": "conditioning"
+  },
+  "Sideways hollow rocking": {
+   "v": "P_44T9_2VEM@592-958",
+   "main": [
+    "obliques"
+   ],
+   "helps": [
+    "abs",
+    "hip flexors"
+   ],
+   "kind": "conditioning"
+  },
+  "Pallof press": {
+   "v": "_2xWmYNnFS8",
+   "main": [
+    "obliques"
+   ],
+   "helps": [
+    "abs"
+   ],
+   "kind": "strength"
+  },
+  "Back extension to candlestick": {
+   "v": "Ioncx912l90@1786-1949",
+   "main": [
+    "lower back",
+    "glutes"
+   ],
+   "helps": [
+    "triceps",
+    "abs"
+   ],
+   "kind": "conditioning"
+  },
+  "Neck set": {
+   "v": "OlSf-agVRi8@385-804",
+   "main": [
+    "neck"
+   ],
+   "helps": [],
+   "kind": "conditioning"
+  },
+  "Chin-up ladder": {
+   "v": "IJGqN-u4FDM@1450-2298",
+   "main": [
+    "biceps",
+    "lats"
+   ],
+   "helps": [
+    "forearms",
+    "mid back"
+   ],
+   "kind": "strength"
+  },
+  "Rope pushdown": {
+   "v": "wger:1900",
+   "main": [
+    "triceps"
+   ],
+   "helps": [],
+   "kind": "strength"
+  },
+  "Overhead rope extension": {
+   "v": "wger:1513",
+   "main": [
+    "triceps"
+   ],
+   "helps": [],
+   "kind": "strength"
+  },
+  "Toes to bar ladder": {
+   "v": "qpAXQeKxO_0@161-454",
+   "main": [
+    "abs",
+    "hip flexors"
+   ],
+   "helps": [
+    "lats",
+    "forearms"
+   ],
+   "kind": "conditioning"
+  },
+  "Hollow body rocking": {
+   "v": "7kv5oh3rVfs@338-541",
+   "main": [
+    "abs"
+   ],
+   "helps": [
+    "hip flexors"
+   ],
+   "kind": "conditioning"
+  },
+  "V-sit": {
+   "v": "7kv5oh3rVfs@1710-2247",
+   "main": [
+    "abs",
+    "hip flexors"
+   ],
+   "helps": [
+    "quads"
+   ],
+   "kind": "conditioning"
+  },
+  "Flat bench press": {
+   "v": "ipTuRlj4hTk@268-807",
+   "main": [
+    "chest"
+   ],
+   "helps": [
+    "triceps",
+    "front shoulders"
+   ],
+   "kind": "strength"
+  },
+  "Incline dumbbell press": {
+   "v": "IP4oeKh1Sd4",
+   "main": [
+    "chest",
+    "front shoulders"
+   ],
+   "helps": [
+    "triceps"
+   ],
+   "kind": "strength"
+  },
+  "Decline bench press": {
+   "v": "OR6WM5Z2Hqs",
+   "main": [
+    "chest"
+   ],
+   "helps": [
+    "triceps"
+   ],
+   "kind": "strength"
+  },
+  "Dumbbell row": {
+   "v": "9CIC-X60uow@214-577",
+   "main": [
+    "mid back",
+    "lats"
+   ],
+   "helps": [
+    "rear shoulders",
+    "biceps",
+    "forearms"
+   ],
+   "kind": "strength"
+  },
+  "Dumbbell curl": {
+   "v": "8XeAT2-wFS8@214-312",
+   "main": [
+    "biceps"
+   ],
+   "helps": [
+    "forearms"
+   ],
+   "kind": "strength"
+  },
+  "Dumbbell shoulder press": {
+   "v": "vlFGTI5JzjI",
+   "main": [
+    "front shoulders"
+   ],
+   "helps": [
+    "side shoulders",
+    "triceps",
+    "upper traps"
+   ],
+   "kind": "strength"
+  },
+  "Dumbbell lateral raise": {
+   "v": "bV_X2NiMJTA@255-886",
+   "main": [
+    "side shoulders"
+   ],
+   "helps": [
+    "upper traps"
+   ],
+   "kind": "strength"
+  },
+  "Romanian deadlift": {
+   "v": "3VXmecChYYM",
+   "main": [
+    "hamstrings",
+    "glutes"
+   ],
+   "helps": [
+    "lower back",
+    "forearms"
+   ],
+   "kind": "strength"
+  },
+  "Lunge": {
+   "v": "zyFT3FQA3w0@327-843",
+   "main": [
+    "quads",
+    "glutes"
+   ],
+   "helps": [
+    "inner thighs",
+    "side glutes"
+   ],
+   "kind": "strength"
+  },
+  "Barbell squat": {
+   "v": "cN5tfSYH7oc@2504-3103",
+   "main": [
+    "quads",
+    "glutes"
+   ],
+   "helps": [
+    "inner thighs",
+    "lower back"
+   ],
+   "kind": "strength"
+  },
+  "Machine fly": {
+   "v": "3jYo5cMU3d4",
+   "main": [
+    "chest"
+   ],
+   "helps": [
+    "front shoulders"
+   ],
+   "kind": "strength"
+  },
+  "Pike push-up ladder": {
+   "v": "lIZ_C4VJnmc@34-108",
+   "main": [
+    "front shoulders"
+   ],
+   "helps": [
+    "triceps",
+    "side shoulders",
+    "upper traps",
+    "serratus"
+   ],
+   "kind": "strength"
+  },
+  "Hollow to tuck": {
+   "v": "GjLBokBVcvU@280-421",
+   "main": [
+    "abs"
+   ],
+   "helps": [
+    "hip flexors"
+   ],
+   "kind": "conditioning"
+  },
+  "Straddle V-sit": {
+   "v": "GjLBokBVcvU@573-748",
+   "main": [
+    "abs",
+    "hip flexors"
+   ],
+   "helps": [
+    "inner thighs"
+   ],
+   "kind": "conditioning"
+  },
+  "Side hollow leg lift": {
+   "v": "GjLBokBVcvU@1104-1249",
+   "main": [
+    "obliques",
+    "side glutes"
+   ],
+   "helps": [
+    "abs"
+   ],
+   "kind": "conditioning"
+  },
+  "Hollow body rolls": {
+   "v": "GjLBokBVcvU@1249-1363",
+   "main": [
+    "abs",
+    "lower back"
+   ],
+   "helps": [
+    "obliques",
+    "glutes"
+   ],
+   "kind": "conditioning"
+  },
+  "Birch roll": {
+   "v": "GjLBokBVcvU@1363-1525",
+   "main": [
+    "lower back",
+    "abs"
+   ],
+   "helps": [
+    "glutes",
+    "triceps"
+   ],
+   "kind": "conditioning"
+  },
+  "Superman arm press": {
+   "v": "nGX4Phy8CDI@817-900",
+   "main": [
+    "lower back",
+    "mid back"
+   ],
+   "helps": [
+    "rear shoulders",
+    "glutes"
+   ],
+   "kind": "conditioning"
+  },
+  "Elbow plank leg lift": {
+   "v": "nGX4Phy8CDI@1023-1164",
+   "main": [
+    "side glutes"
+   ],
+   "helps": [
+    "abs",
+    "obliques"
+   ],
+   "kind": "conditioning"
+  },
+  "L-sit side swings": {
+   "v": "k1RKUJNEdWQ@1556-1651",
+   "main": [
+    "obliques",
+    "hip flexors"
+   ],
+   "helps": [
+    "abs"
+   ],
+   "kind": "conditioning"
+  },
+  "L-sit to reverse plank": {
+   "v": "Rlr5J4gHIj0@2360-2487",
+   "main": [
+    "glutes",
+    "hamstrings"
+   ],
+   "helps": [
+    "triceps",
+    "rear shoulders",
+    "lower back"
+   ],
+   "kind": "strength"
+  },
+  "Bench knee tucks": {
+   "v": "KcL1ZihnM1c@41-124",
+   "main": [
+    "hip flexors",
+    "abs"
+   ],
+   "helps": [
+    "quads"
+   ],
+   "kind": "conditioning"
+  },
+  "Bench leg opens": {
+   "v": "KcL1ZihnM1c@179-240",
+   "main": [
+    "inner thighs",
+    "hip flexors"
+   ],
+   "helps": [
+    "side glutes",
+    "quads"
+   ],
+   "kind": "conditioning"
+  },
+  "Bench dip": {
+   "v": "KcL1ZihnM1c@592-667",
+   "main": [
+    "triceps"
+   ],
+   "helps": [
+    "chest",
+    "front shoulders"
+   ],
+   "kind": "strength"
+  },
+  "Face-down arm sweep": {
+   "v": "mAYWXEOY-F8@594-753",
+   "main": [
+    "rear shoulders",
+    "lower traps"
+   ],
+   "helps": [
+    "mid back",
+    "rotator cuff"
+   ],
+   "kind": "conditioning"
+  }
+ },
+ "week": {
+  "Chest": {
+   "Plank lean": 3,
+   "Tuck front lever press": 3,
+   "Flat bench press": 4,
+   "Incline dumbbell press": 2,
+   "Decline bench press": 2,
+   "Push-up ladder": 2,
+   "Shoulder elevation and tilt": 2,
+   "Neck set": 2,
+   "Machine fly": 2
+  },
+  "Triceps + abs": {
+   "L-sit ladder": 3,
+   "Handstand ladder": 2,
+   "Dip ladder": 4,
+   "Rope pushdown": 2,
+   "Overhead rope extension": 2,
+   "Hollow body rocking": 2,
+   "Sideways hollow rocking": 3,
+   "V-sit": 2
+  },
+  "Back": {
+   "Tuck front lever press": 3,
+   "Handstand ladder": 2,
+   "Pull-up ladder": 4,
+   "Lat pulldown": 2,
+   "Dumbbell row": 3,
+   "Rope pull-through": 2,
+   "Superman rocking": 2,
+   "Back extension to candlestick": 2,
+   "Cable outward rotation": 2
+  },
+  "Biceps + abs": {
+   "L-sit ladder": 3,
+   "Chin-up ladder": 4,
+   "Rope hammer curl": 2,
+   "Dumbbell curl": 2,
+   "Wrist and finger strength": 2,
+   "Toes to bar ladder": 2,
+   "Side plank hip work": 2,
+   "Pallof press": 2
+  },
+  "Shoulders": {
+   "Handstand ladder": 2,
+   "Plank lean": 2,
+   "Dumbbell shoulder press": 4,
+   "Dumbbell lateral raise": 3,
+   "Rope face pull": 3,
+   "Shoulder elevation and tilt": 2,
+   "Cable outward rotation": 2,
+   "Foot slides and toe raises": 2,
+   "Shin raise at the wall": 2,
+   "Pike push-up ladder": 3
+  },
+  "Legs + long stretch": {
+   "Squat to pistol ladder": 3,
+   "Handstand ladder": 2,
+   "Barbell squat": 4,
+   "Romanian deadlift": 2,
+   "Nordic curl at the lat machine": 2,
+   "Lunge": 2,
+   "Side plank hip work": 2,
+   "Calf raise": 2,
+   "Shin raise at the wall": 2,
+   "Foot slides and toe raises": 2,
+   "Neck set": 2
+  }
+ },
+ "mobility": {
+  "Wrist circles and rocking": {
+   "v": "5NpzthA6h3c@593-788",
+   "areas": [
+    "wrists"
+   ]
+  },
+  "Shoulder rotations": {
+   "v": "2Rz8LofcScA@184-436",
+   "areas": [
+    "shoulders"
+   ]
+  },
+  "Stick pass-overs": {
+   "v": "2Rz8LofcScA@436-625",
+   "areas": [
+    "shoulders",
+    "chest"
+   ]
+  },
+  "Wall slides": {
+   "v": "2Rz8LofcScA@953-1053",
+   "areas": [
+    "shoulders",
+    "upper spine"
+   ]
+  },
+  "Shoulder blade tilts": {
+   "v": "V2Vim4K9Bw0@3744-3958",
+   "areas": [
+    "shoulders",
+    "upper spine"
+   ]
+  },
+  "Hollow body hang": {
+   "v": "IJGqN-u4FDM@615-804",
+   "areas": [
+    "lats",
+    "shoulders"
+   ]
+  },
+  "Upper spine extension": {
+   "v": "PDyoGpAEFhA@649-814",
+   "areas": [
+    "upper spine",
+    "chest"
+   ]
+  },
+  "Tailbone extension": {
+   "v": "PDyoGpAEFhA@814-953",
+   "areas": [
+    "lower spine"
+   ]
+  },
+  "Upper spine twists": {
+   "v": "PDyoGpAEFhA@1096-1359",
+   "areas": [
+    "upper spine"
+   ]
+  },
+  "Lower spine twists": {
+   "v": "PDyoGpAEFhA@1359-1494",
+   "areas": [
+    "lower spine"
+   ]
+  },
+  "Side spine crunches": {
+   "v": "PDyoGpAEFhA@1494-2047",
+   "areas": [
+    "upper spine",
+    "lower spine",
+    "lats"
+   ]
+  },
+  "Open book": {
+   "v": "YMswmjk7Qj4",
+   "areas": [
+    "upper spine",
+    "chest"
+   ]
+  },
+  "Dynamic hip warm-up": {
+   "v": "SRa_SFERq6I@247-384",
+   "areas": [
+    "hamstrings",
+    "inner thighs",
+    "hip flexors"
+   ]
+  },
+  "Hip circles": {
+   "v": "l1cJpYUMkBg@484-605",
+   "areas": [
+    "hip flexors",
+    "glutes"
+   ]
+  },
+  "Hip scissors": {
+   "v": "l1cJpYUMkBg@284-484",
+   "areas": [
+    "hip flexors",
+    "inner thighs"
+   ]
+  },
+  "90/90 hip switches": {
+   "v": "t4Zz6-aG8Iw",
+   "areas": [
+    "glutes",
+    "inner thighs"
+   ]
+  },
+  "Cossack squats": {
+   "v": "l1cJpYUMkBg@1121-1275",
+   "areas": [
+    "inner thighs",
+    "hamstrings",
+    "ankles and feet"
+   ]
+  },
+  "Deep squat hold and bounce": {
+   "v": "l1cJpYUMkBg@1395-1628",
+   "areas": [
+    "ankles and feet",
+    "quads",
+    "glutes"
+   ]
+  },
+  "Knee to wall": {
+   "v": "ElrpduJn92Y",
+   "areas": [
+    "ankles and feet",
+    "calves"
+   ]
+  },
+  "Toe and foot drills": {
+   "v": "y3Tbwq2Z1wo@1171-1510",
+   "areas": [
+    "ankles and feet"
+   ]
+  },
+  "Neck turns": {
+   "v": "OlSf-agVRi8@385-633",
+   "areas": [
+    "neck"
+   ]
+  },
+  "Kneeling wall back bend": {
+   "v": "k1RKUJNEdWQ@357-554",
+   "areas": [
+    "upper spine",
+    "chest",
+    "shoulders"
+   ]
+  },
+  "Hip hinge": {
+   "v": "mAYWXEOY-F8@1171-1287",
+   "areas": [
+    "hamstrings",
+    "lower spine"
+   ]
+  },
+  "Straddle leg circles": {
+   "v": "0qXrjcanEKs@1676-1912",
+   "areas": [
+    "hip flexors",
+    "inner thighs"
+   ]
+  },
+  "Lying arm and leg reach": {
+   "v": "mAYWXEOY-F8@949-1050",
+   "areas": [
+    "shoulders",
+    "hip flexors"
+   ]
+  },
+  "Face-down leg lifts": {
+   "v": "mAYWXEOY-F8@855-949",
+   "areas": [
+    "hip flexors",
+    "glutes"
+   ]
+  }
+ },
+ "stretches": {
+  "Doorway chest stretch": {
+   "v": "B9uY01NoqBg",
+   "areas": [
+    "chest",
+    "shoulders"
+   ]
+  },
+  "Bench lat stretch": {
+   "v": "6Fc0u9xPkL8",
+   "areas": [
+    "lats",
+    "upper spine",
+    "triceps"
+   ]
+  },
+  "Wall shoulder stretch": {
+   "v": "LHTo3CcUoAM@155-576",
+   "areas": [
+    "shoulders",
+    "lats"
+   ]
+  },
+  "Open shoulder cool-down": {
+   "v": "Ld6EJhb5NyA@1160-1329",
+   "areas": [
+    "shoulders"
+   ]
+  },
+  "Overhead triceps stretch": {
+   "v": "MWzR-WE_nhU",
+   "areas": [
+    "triceps"
+   ]
+  },
+  "Wall biceps stretch": {
+   "v": "QY4gCIYbGQk",
+   "areas": [
+    "biceps",
+    "chest"
+   ]
+  },
+  "Neck stretches": {
+   "v": "_f0jjpWp9NA",
+   "areas": [
+    "neck"
+   ]
+  },
+  "Couch stretch": {
+   "v": "d9pOjXCKGN8",
+   "areas": [
+    "hip flexors",
+    "quads"
+   ]
+  },
+  "Thigh stretch": {
+   "v": "a05EkjimSY0@2745-2804",
+   "areas": [
+    "quads"
+   ]
+  },
+  "Figure 4 stretch": {
+   "v": "2VE_NLcNMvQ",
+   "areas": [
+    "glutes"
+   ]
+  },
+  "Hamstring stretch": {
+   "v": "mlhQ-gf5p1w@29-379",
+   "areas": [
+    "hamstrings"
+   ]
+  },
+  "Wall calf stretch": {
+   "v": "2_2GMXTc1BE",
+   "areas": [
+    "calves",
+    "ankles and feet"
+   ]
+  },
+  "Foot stretch": {
+   "v": "y3Tbwq2Z1wo@2062-2358",
+   "areas": [
+    "ankles and feet"
+   ]
+  },
+  "Pancake ladder": {
+   "v": "OL86TgIXAA8@964-2087",
+   "areas": [
+    "inner thighs",
+    "hamstrings"
+   ]
+  },
+  "Front split ladder": {
+   "v": "9uHY0UbynTY@2913-3951",
+   "areas": [
+    "hamstrings",
+    "hip flexors"
+   ]
+  },
+  "Side split ladder": {
+   "v": "f52pH-Ox0U8@3687-5302",
+   "areas": [
+    "inner thighs"
+   ]
+  },
+  "Bridge ladder": {
+   "v": "hvJK7Oxs2tk@409-1540",
+   "areas": [
+    "upper spine",
+    "lower spine",
+    "shoulders",
+    "hip flexors"
+   ]
+  }
+ },
+ "flex_week": {
+  "Chest": {
+   "warm_up": [
+    "Wrist circles and rocking",
+    "Shoulder rotations",
+    "Stick pass-overs",
+    "Upper spine extension",
+    "Neck turns"
+   ],
+   "cool_down": [
+    "Doorway chest stretch",
+    "Overhead triceps stretch",
+    "Wall biceps stretch",
+    "Neck stretches"
+   ]
+  },
+  "Triceps + abs": {
+   "warm_up": [
+    "Wrist circles and rocking",
+    "Shoulder blade tilts",
+    "Tailbone extension",
+    "Lower spine twists",
+    "Hip scissors"
+   ],
+   "cool_down": [
+    "Overhead triceps stretch",
+    "Open shoulder cool-down",
+    "Couch stretch",
+    "Figure 4 stretch"
+   ]
+  },
+  "Back": {
+   "warm_up": [
+    "Hollow body hang",
+    "Upper spine twists",
+    "Side spine crunches",
+    "Tailbone extension",
+    "Dynamic hip warm-up"
+   ],
+   "cool_down": [
+    "Bench lat stretch",
+    "Hamstring stretch",
+    "Wall biceps stretch",
+    "Neck stretches"
+   ]
+  },
+  "Biceps + abs": {
+   "warm_up": [
+    "Wrist circles and rocking",
+    "Hollow body hang",
+    "Open book",
+    "Lower spine twists",
+    "Hip circles"
+   ],
+   "cool_down": [
+    "Wall biceps stretch",
+    "Bench lat stretch",
+    "Couch stretch",
+    "Figure 4 stretch"
+   ]
+  },
+  "Shoulders": {
+   "warm_up": [
+    "Wrist circles and rocking",
+    "Shoulder rotations",
+    "Wall slides",
+    "Shoulder blade tilts",
+    "Toe and foot drills"
+   ],
+   "cool_down": [
+    "Wall shoulder stretch",
+    "Doorway chest stretch",
+    "Foot stretch",
+    "Wall calf stretch"
+   ]
+  },
+  "Legs + long stretch": {
+   "warm_up": [
+    "Dynamic hip warm-up",
+    "90/90 hip switches",
+    "Knee to wall",
+    "Cossack squats",
+    "Deep squat hold and bounce"
+   ],
+   "cool_down": [
+    "Thigh stretch",
+    "Figure 4 stretch",
+    "Wall calf stretch"
+   ],
+   "long_stretch": [
+    "Pancake ladder",
+    "Front split ladder",
+    "Side split ladder",
+    "Bridge ladder"
+   ]
+  },
+  "Rest day (20 min, optional)": {
+   "warm_up": [
+    "Neck turns",
+    "Stick pass-overs",
+    "Open book",
+    "Side spine crunches",
+    "Hip circles",
+    "90/90 hip switches",
+    "Cossack squats",
+    "Deep squat hold and bounce",
+    "Knee to wall",
+    "Toe and foot drills"
+   ],
+   "cool_down": []
+  }
+ },
+ "heavy": {
+  "Chest": "Flat bench press",
+  "Triceps + abs": "Dip ladder",
+  "Back": "Pull-up ladder",
+  "Biceps + abs": "Chin-up ladder",
+  "Shoulders": "Dumbbell shoulder press",
+  "Legs + long stretch": "Barbell squat"
+ },
+ "second": {
+  "Chest": {
+   "Upper spine extension": "Kneeling wall back bend",
+   "Push-up ladder": "Hollow body rolls"
+  },
+  "Triceps + abs": {
+   "Hip scissors": "Straddle leg circles",
+   "Overhead rope extension": "Bench dip",
+   "Hollow body rocking": "Hollow to tuck",
+   "Sideways hollow rocking": "Side hollow leg lift",
+   "V-sit": "Straddle V-sit"
+  },
+  "Back": {
+   "Tailbone extension": "Hip hinge",
+   "Rope pull-through": "L-sit to reverse plank",
+   "Superman rocking": "Superman arm press",
+   "Back extension to candlestick": "Birch roll"
+  },
+  "Biceps + abs": {
+   "Hip circles": "Lying arm and leg reach",
+   "Toes to bar ladder": "Bench knee tucks",
+   "Side plank hip work": "Elbow plank leg lift",
+   "Pallof press": "L-sit side swings"
+  },
+  "Shoulders": {
+   "Shoulder elevation and tilt": "Face-down arm sweep"
+  },
+  "Legs + long stretch": {
+   "Dynamic hip warm-up": "Face-down leg lifts",
+   "Side plank hip work": "Bench leg opens"
+  }
+ }
+}

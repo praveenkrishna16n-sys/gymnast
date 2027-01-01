@@ -1,0 +1,6 @@
+<resources>
+    <style name="App" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/surface</item>
+    </style>
+    <string name="widget">Today\'s workout, with a tap to open it</string>
+</resources>
