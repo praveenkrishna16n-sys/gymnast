@@ -1,13 +1,13 @@
 # Gymnast: rules
 
-Status: approved on 31 December 2026 ("Yes, build it") and built the same day. The app is `gymnast.apk`; its code is in `app/`. Not published anywhere. Version 1.1 the same day: the four changes in rule 14c ("Yes, change them") and corrected bodies in rule 12l. Version 1.2 the same day: colour (rule 27) and Motion for the clips (rule 12m). On 1 January 2027: 18 more moves from Get Gymnast Fit (rule 14d) and clips drawn in Blender (rule 12n). The name stays 1.2, as asked; the hidden build number still goes up each time, or the phone refuses the update.
+Status: approved on 31 December 2026 ("Yes, build it") and built the same day. The app is `gymnast.apk`; its code is in `app/`. Published on GitHub on 1 January 2027, as asked. Version 1.1 the same day: the four changes in rule 14c ("Yes, change them") and corrected bodies in rule 12l. Version 1.2 the same day: colour (rule 27) and Motion for the clips (rule 12m). On 1 January 2027: 18 more moves from Get Gymnast Fit (rule 14d) and clips drawn in Blender (rule 12n). The name stays 1.2, as asked; the hidden build number still goes up each time, or the phone refuses the update.
 Rules marked **(mine)** are the assistant's choices, not something the user asked for.
 
 ## What it is
 
 1. A gym app for gymnastics and calisthenics, covering stretches, mobility and strength.
 2. It only uses what the gym has: flat, incline and decline benches, barbells, plates, dumbbells, a squat rack that holds the bar at shoulder height, rope (cable) machine, lat pulldown machine, chest fly machine, dip bars, pull-up bar, floor and wall. "Rope machine" is read as a cable machine with a rope handle, and "recline bench" as a decline bench. **(both readings, and "squat machine" as a rack with a free bar, are mine)**
-3. It is an Android app for the user's own phone, with no account and no server. It is not published anywhere without a separate yes. **(mine)**
+3. It is an Android app for the user's own phone, with no account and no server. It is shared on GitHub, with the app file under Releases (asked for on 1 January 2027). Any other place needs a separate yes. **(mine)**
 4. The training style follows Get Gymnast Fit (Instagram @get.gymnast.fit): stable spine and hollow body first, strength through the full range, small steps toward skills.
 
 ## Videos
@@ -115,7 +115,7 @@ The three clips are shrunk before they go into the app. Nothing else is download
 
 ## How it was built **(mine)**
 
-- `cd app && JAVA_HOME=/opt/homebrew/opt/openjdk@17 ./gradlew testDebugUnitTest assembleRelease` runs the 21 tests and makes the app file.
+- `cd app && JAVA_HOME=/opt/homebrew/opt/openjdk@17 ./gradlew testDebugUnitTest assembleRelease` runs the tests and makes the app file.
 - Compose is the September 2026 release: the newer ones need Android platform 37.1, which was not on the download list.
 - Clips: `npm install` in `tools/` once (Motion 15.1.0, MIT licence), set up Blender's light version as the top of `tools/render.py` says (bpy 5.3.1, GPL, only used on the Mac), then `tools/blender/bin/python tools/render.py <body model> preview/clips app/src/main/assets/ends`.
 - Form pages and ladders are written in `tools/form.txt`; `python3 tools/make-form.py` checks them and makes the app's form.json and skills.json. Run it after changing skills.json or credits.json too. It stops if a step has no video or no maker.

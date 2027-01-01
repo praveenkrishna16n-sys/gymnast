@@ -3,6 +3,7 @@
 | What | Source | Licence | How it is used |
 |---|---|---|---|
 | Body map and moving clips | Fit Mit With anatomy atlas in [muscle-map-svg](https://github.com/thomasmikava/muscle-map-svg), adapted from Z-Anatomy and BodyParts3D | CC BY-SA 4.0 | Posed, animated and recoloured here, drawn in Blender. The clips stay under CC BY-SA 4.0 and the credit is shown in the app |
+| Three cable clips (lat pulldown, rope pushdown, overhead rope extension) | Goulart, [wger.de](https://wger.de) exercises 1513, 1900 and 355 | CC BY-SA 4.0 | Made smaller, kept in the app, credited under the video and in Settings |
 | Written steps | [Free Exercise DB](https://github.com/yuhonas/free-exercise-db) | Public domain (Unlicense), text only | Base for the form pages |
 | Photos in Free Exercise DB | same | Not cleared for reuse | Looked at to get positions right. Never in the app |
 | Skill steps, drills, cues | [Get Gymnast Fit](https://www.youtube.com/@getgymnastfit) | The coach's own | Plays in YouTube's player. Text is reworded |
